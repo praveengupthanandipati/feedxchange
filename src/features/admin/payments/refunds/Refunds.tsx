@@ -10,6 +10,7 @@ import { DATE_PRESETS, presetRange } from "../dateRanges";
 import { groupPartLabel } from "../payment-advice/paymentAdvice.data";
 import ConfirmDialog from "../../../../shared/components/dialog/ConfirmDialog";
 import { apiErrorMessage } from "../../../../core/store/sellerInvoiceApi";
+import { usePermission } from "../../../../core/auth/AuthContext";
 import {
   useCancelRefundMutation,
   useGetRefundBuyersQuery,
@@ -53,6 +54,8 @@ const ALL = "__all";
  */
 const Refunds = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) => {
   const isView = pageMode === "view";
+  // Cancel needs the keys CancelRefund checks; a view-only role (e.g. Business Admin) only reads.
+  const canManage = usePermission("refunds.manage", "VIEW_REFUNDS.manage");
   const [sellerId, setSellerId] = useState("");
   const [buyerId, setBuyerId] = useState("");
 
@@ -490,7 +493,7 @@ const Refunds = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) => {
               }
               exportName="Refunds Made"
               exportSubtitle={pairLabel}
-              columns={historyColumns}
+              columns={canManage ? historyColumns : historyColumns.filter((column) => column.key !== "actions")}
               data={historyRows}
               rowKey={(row) => String(row.refundId)}
               pageSize={10}

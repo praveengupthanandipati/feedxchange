@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { asideNavSections } from "../../layouts/admin-layout/asidemenu/aside.data";
 import { filterNavSections, firstNavPath } from "../../layouts/admin-layout/asidemenu/filterNav";
-import { allPages, findPageForPath, toNavSections } from "./menu";
+import { allPages, findPageForPath, opensPage, toNavSections } from "./menu";
 import { useAuth } from "./AuthContext";
 import NoAccess from "./NoAccess";
 import { requiredPermissionsFor } from "./routePermissions";
@@ -10,7 +10,11 @@ import { requiredPermissionsFor } from "./routePermissions";
 /** Sends visitors without a login session to the login page (or, right after they logged out, to the website). */
 export const RequireSession = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, postLogoutPath } = useAuth();
-  return isAuthenticated ? <>{children}</> : <Navigate to={postLogoutPath ?? "/admin/login"} replace />;
+  const location = useLocation();
+  if (isAuthenticated) return <>{children}</>;
+  // The page that was asked for (e.g. a shared contract link) is passed on, so signing in returns to it.
+  const from = `${location.pathname}${location.search}${location.hash}`;
+  return <Navigate to={postLogoutPath ?? "/admin/login"} replace state={postLogoutPath ? undefined : { from }} />;
 };
 
 /** Shows the screen only when the user's role allows it; otherwise a "no access" page (inside the normal layout). */
@@ -24,7 +28,7 @@ export const RoutePermissionGate = ({ children }: { children: ReactNode }) => {
   // Preferred: the Pages table (every screen and whether this user may open it). Otherwise the built-in route rules.
   const page = menu ? findPageForPath(menu, pathname) : null;
   const required = page ? null : requiredPermissionsFor(pathname);
-  let denied = page ? !page.allowed : !!required && !can(...required);
+  let denied = page ? !opensPage(page) : !!required && !can(...required);
   const isDashboard = pathname === "/admin" || pathname === "/admin/dashboard";
   // Holding the Dashboard permission, or a Dashboard page in the menu, is enough to open it, whatever else matched this route.
   if (denied && isDashboard && (can("dashboard") || (menu ? allPages(menu).some((p) => p.pageKey.toLowerCase() === "dashboard" && p.allowed) : false))) {

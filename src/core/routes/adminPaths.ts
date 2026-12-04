@@ -7,6 +7,8 @@ export const ADMIN_HOME = `${ADMIN_BASE}/dashboard`;
 /** Roles that land on their own screen after signing in instead of the general Dashboard (matched on Roles.RoleKey). */
 const ROLE_HOME: Record<string, string> = {
   "transporter.admin": `${ADMIN_BASE}/transporter-dashboard`,
+  // Business Admin has the Business Dashboard (BUSINESS_DASHBOARD), not the general one
+  "business.admin": `${ADMIN_BASE}/business-dashboard`,
 };
 
 /** Where a user of this role starts: their own dashboard when the role has one, else the general Dashboard. */

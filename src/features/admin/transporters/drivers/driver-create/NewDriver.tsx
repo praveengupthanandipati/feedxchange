@@ -178,7 +178,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="dateOfBirth">
-              Date of Birth <span className="form-field__required">*</span>
+              Date of Birth
             </label>
             <DatePickerInput
               id="dateOfBirth"
@@ -191,7 +191,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <span className="form-field__label">
-              Blood Group <span className="form-field__required">*</span>
+              Blood Group
             </span>
             <SearchableSelect
               options={bloodGroupOptions}
@@ -205,7 +205,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="experienceYears">
-              Experience (Years) <span className="form-field__required">*</span>
+              Experience (Years)
             </label>
             <input
               id="experienceYears"
@@ -222,7 +222,7 @@ const NewDriver = () => {
 
           <div className="form-field new-contract__grid--full">
             <label className="form-field__label" htmlFor="address">
-              Address <span className="form-field__required">*</span>
+              Address
             </label>
             <textarea
               id="address"
@@ -241,7 +241,7 @@ const NewDriver = () => {
         <div className="new-contract__grid">
           <div className="form-field">
             <span className="form-field__label">
-              License Type <span className="form-field__required">*</span>
+              License Type
             </span>
             <SearchableSelect
               options={licenseTypeOptions}
@@ -255,7 +255,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="licenseNumber">
-              License Number <span className="form-field__required">*</span>
+              License Number
             </label>
             <input
               id="licenseNumber"
@@ -270,7 +270,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="licenseIssuedDate">
-              License Issued Date <span className="form-field__required">*</span>
+              License Issued Date
             </label>
             <DatePickerInput
               id="licenseIssuedDate"
@@ -283,7 +283,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="licenseExpiryDate">
-              License Expiry Date <span className="form-field__required">*</span>
+              License Expiry Date
             </label>
             <DatePickerInput
               id="licenseExpiryDate"
@@ -301,7 +301,7 @@ const NewDriver = () => {
         <div className="new-contract__grid">
           <div className="form-field">
             <label className="form-field__label" htmlFor="emergencyContactName">
-              Emergency Contact Name <span className="form-field__required">*</span>
+              Emergency Contact Name
             </label>
             <input
               id="emergencyContactName"
@@ -318,7 +318,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="emergencyContactNumber">
-              Emergency Contact Number <span className="form-field__required">*</span>
+              Emergency Contact Number
             </label>
             <input
               id="emergencyContactNumber"
@@ -344,7 +344,7 @@ const NewDriver = () => {
         <div className="new-contract__grid">
           <div className="form-field">
             <label className="form-field__label" htmlFor="aadharNumber">
-              Aadhar Number <span className="form-field__required">*</span>
+              Aadhar Number
             </label>
             <input
               id="aadharNumber"
@@ -361,7 +361,7 @@ const NewDriver = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="panNumber">
-              PAN Number <span className="form-field__required">*</span>
+              PAN Number
             </label>
             <input
               id="panNumber"

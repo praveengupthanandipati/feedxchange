@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CircleCheckBigIcon, PenLineIcon } from "../../../../../shared/components/icon";
@@ -42,7 +43,7 @@ const TruckTripView = () => {
 
   const { data: trip, isLoading, isError, error: loadError } = useGetTripByIdQuery(id ?? "", { skip: !id });
   // A real 404 means there is no such trip; any other failure is a load error.
-  const loadFailed = isError && !(loadError && "status" in loadError && loadError.status === 404);
+  const loadFailed = isError && !isNotFoundError(loadError);
   const [completeTrip] = useCompleteTripMutation();
 
   const [completeModalOpen, setCompleteModalOpen] = useState(false);

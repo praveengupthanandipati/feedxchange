@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, PenLineIcon } from "../../../../../shared/components/icon";
 import { formatCapacity, useGetTruckDetailsByIdQuery } from "../../../../../core/store/trucksApi";
@@ -27,7 +28,7 @@ const TruckView = () => {
 
   if (!truck) {
     // A real 404 means the truck doesn't exist; any other failure is a load error (no raw backend data shown).
-    const notFound = !error || ("status" in error && error.status === 404);
+    const notFound = !error || isNotFoundError(error);
 
     return (
       <div className="business-owner-detail">

@@ -187,11 +187,8 @@ const AddTruckToScheduleForm = ({
         const busy = findBusyTruck(busyTrucks, row.truck);
         if (busy) rowError.truck = describeBusyTruck(busy);
       }
-      if (!row.driverName.trim()) rowError.driverName = "Driver name is required.";
-
-      if (!row.driverPhone.trim()) {
-        rowError.driverPhone = "Driver contact number is required.";
-      } else if (!/^\d{7,15}$/.test(row.driverPhone.trim())) {
+      // The driver is optional (picking a driver or its number fills both fields).
+      if (row.driverPhone.trim() && !/^\d{7,15}$/.test(row.driverPhone.trim())) {
         rowError.driverPhone = "Enter a valid phone number (digits only).";
       }
 
@@ -294,7 +291,7 @@ const AddTruckToScheduleForm = ({
         createdOn: new Date().toISOString(),
         trucks: rows.map((row, index) => ({
           truckId: truckIds[index],
-          driverId: Number(row.driverName),
+          driverId: row.driverName ? Number(row.driverName) : null,
           assignedOn,
           lrNumber: row.lrNumber.trim(),
           trackingUrl: row.trackingUrl.trim() || undefined,
@@ -419,6 +416,7 @@ const AddTruckToScheduleForm = ({
                 }
                 nameError={rowErrors.driverName}
                 phoneError={rowErrors.driverPhone}
+                optional
               />
 
               <div className="assign-truck-drawer__field">

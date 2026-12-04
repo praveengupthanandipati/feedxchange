@@ -32,7 +32,9 @@ const Aside = ({ mobileOpen = false, onCloseMobile }: AsideProps) => {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
-  const [openItemId, setOpenItemId] = useState<string | null>(null);
+  // The sub-module holding the current page, and every sub-module open now (that one plus at most one being browsed).
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [openItemIds, setOpenItemIds] = useState<Set<string>>(() => new Set());
   const scrollTimer = useRef<number | undefined>(undefined);
   const { selectedContract } = useSelectedContract();
   const { can, logout, menu } = useAuth();
@@ -72,36 +74,74 @@ const Aside = ({ mobileOpen = false, onCloseMobile }: AsideProps) => {
     [selectedContract, can, menu],
   );
 
+  // Sub-modules with children: the one holding the current page stays open while another is opened to browse; opening a
+  // third one replaces the browsed one (not the active one). Clicking an open sub-module closes it.
   const handleItemToggle = (id: string) => {
-    setOpenItemId((prev) => (prev === id ? null : id));
+    setOpenItemIds((prev) => {
+      if (prev.has(id)) {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      }
+      return new Set([...(activeItemId && prev.has(activeItemId) ? [activeItemId] : []), id]);
+    });
+  };
+  const handleItemRouteActive = (id: string) => {
+    setActiveItemId(id);
+    setOpenItemIds(new Set([id]));
+  };
+  const handleItemRouteLeft = (id: string) => {
+    setActiveItemId((prev) => (prev === id ? null : prev));
+    setOpenItemIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
   };
 
-  // Module headings are collapsible. Only the module holding the current page is open; all others are collapsed.
-  // Navigating to another module opens it (and closes the rest); a clicked heading toggles its own module.
+  // Module headings are collapsible. The module holding the current page opens with the page and stays open while another
+  // module is opened to browse its items (opening a third replaces the browsed one, never the active one). Navigating to
+  // another module opens that one instead; a clicked heading toggles its own module.
   const location = useLocation();
+  // The module whose page matches the current route most closely: "Pending Contract" (Contracts) is
+  // /admin/truck-management/open-pending-contracts, a prefix of every Truck Management page, so the first
+  // match alone would mark Contracts on all truck screens.
   const activeSectionId = useMemo(() => {
-    const inside = (path?: string) => {
-      if (!path) return false;
+    const matchLength = (path?: string) => {
+      if (!path) return 0;
       const base = path.split("?")[0];
-      return location.pathname === base || location.pathname.startsWith(`${base}/`);
+      return location.pathname === base || location.pathname.startsWith(`${base}/`) ? base.length : 0;
     };
-    return (
-      navSections.find((section) =>
-        section.items.some(
-          (item) => inside(item.path) || item.children?.some((child) => inside(child.path) || child.relatedPaths?.some(inside)),
-        ),
-      )?.id ?? null
-    );
+    let best: { id: string; length: number } | null = null;
+    for (const section of navSections) {
+      for (const item of section.items) {
+        const paths = [item.path, ...(item.children ?? []).flatMap((child) => [child.path, ...(child.relatedPaths ?? [])])];
+        for (const path of paths) {
+          const length = matchLength(path);
+          if (length > (best?.length ?? 0)) best = { id: section.id, length };
+        }
+      }
+    }
+    return best?.id ?? null;
   }, [navSections, location.pathname]);
   useEffect(() => {
     if (COLLAPSE_MENU_ON_ROUTES.includes(location.pathname)) setCollapsed(true);
   }, [location.pathname]);
-  const [openSectionId, setOpenSectionId] = useState<string | null>(null);
+  const [openSectionIds, setOpenSectionIds] = useState<Set<string>>(() => new Set());
   useEffect(() => {
-    setOpenSectionId(activeSectionId);
+    setOpenSectionIds(new Set(activeSectionId ? [activeSectionId] : []));
     // only when the page (or the module it belongs to) changes, not when the menu data refreshes
   }, [activeSectionId]);
-  const toggleSection = (id: string) => setOpenSectionId((prev) => (prev === id ? null : id));
+  const toggleSection = (id: string) =>
+    setOpenSectionIds((prev) => {
+      if (prev.has(id)) {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      }
+      return new Set([...(activeSectionId && prev.has(activeSectionId) ? [activeSectionId] : []), id]);
+    });
   const handleNavScroll = () => {
     setIsScrolling(true);
     window.clearTimeout(scrollTimer.current);
@@ -145,11 +185,15 @@ const Aside = ({ mobileOpen = false, onCloseMobile }: AsideProps) => {
       <nav
         className={`aside__nav ${isScrolling ? "is-scrolling" : ""}`}
         onScroll={handleNavScroll}
+        // Collapsed: clicking any menu entry (also in a hover flyout) opens the sidebar again.
+        onClickCapture={(event) => {
+          if (collapsed && (event.target as HTMLElement).closest("a, button")) setCollapsed(false);
+        }}
       >
         {navSections.map((section) => {
           // A module heading opens / closes its sub-modules. Only a section without a heading is always open.
           const alwaysOpen = !section.title;
-          const sectionOpen = alwaysOpen || openSectionId === section.id;
+          const sectionOpen = alwaysOpen || openSectionIds.has(section.id);
           return (
           <div key={section.id} className={`aside__section ${sectionOpen ? "" : "is-closed"} ${section.id === activeSectionId ? "is-active" : ""}`}>
             {section.title && alwaysOpen && <p className="aside__section-title">{section.title}</p>}
@@ -173,10 +217,10 @@ const Aside = ({ mobileOpen = false, onCloseMobile }: AsideProps) => {
                   key={item.id}
                   item={item}
                   collapsed={collapsed}
-                  isOpen={openItemId === item.id}
+                  isOpen={openItemIds.has(item.id)}
                   onToggle={handleItemToggle}
-                  onRouteActive={setOpenItemId}
-                  onRouteLeft={(id) => setOpenItemId((prev) => (prev === id ? null : prev))}
+                  onRouteActive={handleItemRouteActive}
+                  onRouteLeft={handleItemRouteLeft}
                   onNavigate={onCloseMobile}
                 />
               ))}

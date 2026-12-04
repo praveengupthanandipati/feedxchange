@@ -32,6 +32,7 @@ import "../../../assign-transports/instant-truck-assignment/InstantTruckAssignme
 import "../contractDispatch.shared.scss";
 import { useNotifyPrompt } from "../../../../../../shared/notifications/useNotifyPrompt";
 import LookupLoadError from "../../../../../../shared/components/feedback/LookupLoadError";
+import { addDriverSafely, DriverProblem, lookUpDriverWith, sameMobileNumber } from "../../../../transporters/drivers/addDriverSafely";
 
 type BillChangeOption = "direct" | "changeToBeDone";
 
@@ -74,22 +75,23 @@ const initialFormState: FormState = {
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
 
+/** The schedule starts 15 minutes from now by default (both fields can still be changed). */
+const DEFAULT_LEAD_MINUTES = 15;
+const defaultScheduleMoment = () => new Date(Date.now() + DEFAULT_LEAD_MINUTES * 60 * 1000);
+
 function getCurrentDateValue(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-    now.getDate(),
-  ).padStart(2, "0")}`;
+  // Taken from the same moment as the time, so 23:50 + 15 min gives tomorrow's date.
+  const at = defaultScheduleMoment();
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
 }
 
 function getCurrentTimeValue(): string {
-  // The current time with minutes (the field can still be changed).
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const at = defaultScheduleMoment();
+  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 }
 
 const DEFAULT_DISPATCH_STATUS_ID = 1;
 const REDIRECT_DELAY_MS = 1500;
-
 const AddInstantTruckForm = ({ contractNumber }: { contractNumber: string }) => {
   const navigate = useNavigate();
   const { data: contract } = useGetContractByContractNumberQuery(contractNumber);
@@ -183,12 +185,18 @@ const AddInstantTruckForm = ({ contractNumber }: { contractNumber: string }) => 
     if (!form.transporter) nextErrors.transporter = "Select a transporter.";
     if (!form.truck) nextErrors.truck = "Select a truck.";
     else if (selectedBusyTruck) nextErrors.truck = describeBusyTruck(selectedBusyTruck);
-    if (!form.driverName.trim()) nextErrors.driverName = "Driver name is required.";
-
-    if (!form.driverPhone.trim()) {
-      nextErrors.driverPhone = "Driver contact number is required.";
-    } else if (!/^\d{7,15}$/.test(form.driverPhone.trim())) {
+    // The driver is optional. A driver picked from the list fills both fields; a new one needs its name and number to be added.
+    const driverName = form.driverName.trim();
+    const driverPhone = form.driverPhone.trim();
+    const knownDriver = (drivers ?? []).some(
+      (driver) => String(driver.driverId) === driverName || (driverPhone && sameMobileNumber(driver.mobileNumber, driverPhone)),
+    );
+    if (driverPhone && !/^\d{7,15}$/.test(driverPhone)) {
       nextErrors.driverPhone = "Enter a valid phone number (digits only).";
+    } else if (driverName && !driverPhone && !knownDriver) {
+      nextErrors.driverPhone = "Enter the new driver's contact number, or clear the driver name.";
+    } else if (driverPhone && !driverName && !knownDriver) {
+      nextErrors.driverName = "Enter the new driver's name, or clear the contact number.";
     }
 
     if (!form.loadingAddress) nextErrors.loadingAddress = "Select a loading address.";
@@ -256,20 +264,24 @@ const AddInstantTruckForm = ({ contractNumber }: { contractNumber: string }) => 
    * The driver's id. A name typed in (not in the driver master) is added to the master with only the name and mobile number;
    * the rest can be filled in later from Edit Driver. A mobile number already in the master reuses that driver.
    */
-  const resolveDriverId = async (currentUserId: number): Promise<number> => {
+  const resolveDriverId = async (currentUserId: number): Promise<number | null> => {
     const picked = (drivers ?? []).find((driver) => String(driver.driverId) === form.driverName);
     if (picked) return picked.driverId;
 
     const mobileNumber = form.driverPhone.trim();
-    const sameMobile = (drivers ?? []).find((driver) => driver.mobileNumber === mobileNumber);
+    // no driver given: the truck is saved without one
+    if (!form.driverName.trim() && !mobileNumber) return null;
+    const sameMobile = (drivers ?? []).find((driver) => sameMobileNumber(driver.mobileNumber, mobileNumber));
     if (sameMobile) return sameMobile.driverId;
 
-    await addDriver({ driverName: form.driverName.trim(), mobileNumber, actionPerformedBy: currentUserId }).unwrap();
-    // AddDriver only returns a status message, so the saved record is read back to get its driverId.
-    const created = await fetchDriverByMobile(mobileNumber).unwrap();
-    if (!created) throw new Error(`Driver ${form.driverName.trim()} was added but could not be found in the driver list.`);
+    // Not in the active list: added (or an existing driver with this number reused / reported) - see addDriverSafely.
+    const driver = await addDriverSafely({
+      payload: { driverName: form.driverName.trim(), mobileNumber, actionPerformedBy: currentUserId },
+      add: (payload) => addDriver(payload).unwrap(),
+      lookUp: lookUpDriverWith(fetchDriverByMobile),
+    });
     refetchDrivers();
-    return created.driverId;
+    return driver.driverId;
   };
 
   const handleSave = async () => {
@@ -290,10 +302,14 @@ const AddInstantTruckForm = ({ contractNumber }: { contractNumber: string }) => 
       return;
     }
 
-    let driverId: number;
+    let driverId: number | null;
     try {
       driverId = await resolveDriverId(currentUserId);
     } catch (error) {
+      if (error instanceof DriverProblem) {
+        setSubmitError(error.message);
+        return;
+      }
       const data = error && typeof error === "object" ? (error as { data?: unknown }).data : undefined;
       setSubmitError(getApiErrorMessage(data) || "The new driver could not be added. Please try again.");
       return;
@@ -493,6 +509,7 @@ const AddInstantTruckForm = ({ contractNumber }: { contractNumber: string }) => 
           nameError={errors.driverName}
           phoneError={errors.driverPhone}
           directEntry
+          optional
         />
 
         <div className="assign-truck-drawer__field">

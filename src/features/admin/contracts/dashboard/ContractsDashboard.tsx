@@ -31,8 +31,21 @@ export interface DashboardFilters {
   monthStart: number | null;
 }
 
+/** The contracts behind each chart: every filter except the chart's own, so its other choices stay visible. */
+export interface DashboardBreakdowns {
+  byStatus: PendingContractApiResponse[];
+  byAttention: PendingContractApiResponse[];
+  byMonth: PendingContractApiResponse[];
+  byRanking: PendingContractApiResponse[];
+}
+
 interface ContractsDashboardProps {
+  /** The contracts the list below shows (every filter applied): the headline numbers. */
   contracts: PendingContractApiResponse[] | undefined;
+  /** Per chart, the contracts with that chart's own filter left out. Without it every chart uses `contracts`. */
+  breakdowns?: DashboardBreakdowns;
+  /** Whether the business has any contracts at all (to tell "none yet" from "none match the filters"). */
+  hasAnyContracts?: boolean;
   loading: boolean;
   error: boolean;
   /** What the list below is filtered by now, to mark the matching card or bar. */
@@ -102,8 +115,26 @@ const RankedList = ({ title, items, unit, active, onPick, parties }: { title: st
   );
 };
 
-const ContractsDashboard = ({ contracts, loading, error, active, onStatus, onFocus, onMonth, onSearch, onClear, now }: ContractsDashboardProps) => {
-  const metrics = useMemo(() => (contracts ? buildMetrics(contracts, now) : null), [contracts, now]);
+const ContractsDashboard = ({ contracts, breakdowns, hasAnyContracts, loading, error, active, onStatus, onFocus, onMonth, onSearch, onClear, now }: ContractsDashboardProps) => {
+  // Headline numbers follow every filter (they match the list); each chart follows every filter but its own.
+  const metrics = useMemo(() => {
+    if (!contracts) return null;
+    const base = buildMetrics(contracts, now);
+    if (!breakdowns) return base;
+    const byStatus = buildMetrics(breakdowns.byStatus, now);
+    const byAttention = buildMetrics(breakdowns.byAttention, now);
+    const byMonth = buildMetrics(breakdowns.byMonth, now);
+    const byRanking = buildMetrics(breakdowns.byRanking, now);
+    return {
+      ...base,
+      statuses: byStatus.statuses,
+      attention: byAttention.attention,
+      months: byMonth.months,
+      topProducts: byRanking.topProducts,
+      topBuyers: byRanking.topBuyers,
+      topSellers: byRanking.topSellers,
+    };
+  }, [contracts, breakdowns, now]);
 
   if (error) {
     return (
@@ -135,7 +166,21 @@ const ContractsDashboard = ({ contracts, loading, error, active, onStatus, onFoc
     );
   }
 
-  if (metrics.total === 0) {
+  // Nothing matches the filters and no chart has anything to switch to, but there are contracts: say so, with a way
+  // back. (When a chart still has data - e.g. other months - the overview stays, with zeros in the headline cards.)
+  const chartsEmpty = !breakdowns || [breakdowns.byStatus, breakdowns.byAttention, breakdowns.byMonth, breakdowns.byRanking].every((set) => set.length === 0);
+  if (metrics.total === 0 && hasAnyContracts && chartsEmpty) {
+    return (
+      <div className="contracts-dashboard contracts-dashboard--message" role="status">
+        <PackageIcon aria-hidden /> No contracts match these filters.{" "}
+        <button type="button" className="cd-filterbar__clear" onClick={onClear}>
+          <XIcon aria-hidden /> Clear filters
+        </button>
+      </div>
+    );
+  }
+
+  if (metrics.total === 0 && !hasAnyContracts) {
     return (
       <div className="contracts-dashboard contracts-dashboard--message" role="status">
         <PackageIcon aria-hidden /> No contracts yet. The overview fills in as contracts are added.

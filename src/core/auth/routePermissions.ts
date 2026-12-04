@@ -88,11 +88,11 @@ export const routePermissionRules: RoutePermissionRule[] = [
     ["promoters", "profiles.promoter"],
   ].flatMap(([base, key]) => [
     ...["profile", "contacts", "documents", "bank-details", "profile-settings"].map((step) => ({
-      path: `/${base}/${step}`,
+      path: `/admin/${base}/${step}`,
       any: [`${key}.manage`],
     })),
-    { path: `/${base}`, any: [`${key}.view`] },
-    { path: `/${base}/:id`, any: [`${key}.view`] },
+    { path: `/admin/${base}`, any: [`${key}.view`] },
+    { path: `/admin/${base}/:id`, any: [`${key}.view`] },
   ]),
   { path: "/admin/promoter-dashboard", any: ["profiles.promoter-dashboard"] },
   { path: "/admin/promocodes", any: ["promocodes.view"] },

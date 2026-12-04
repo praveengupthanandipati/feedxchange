@@ -43,7 +43,8 @@ export interface AddContractTruckPayload {
   dispatchScheduleTransporterId?: number;
   transporterProfileId: number;
   truckId: number;
-  driverId: number;
+  /** null = no driver given yet (Driver Name / Contact No are optional). */
+  driverId: number | null;
   assignedOn: string;
   lrNumber: string;
   /** Optional live-tracking link (http/https). */
@@ -60,7 +61,8 @@ export interface AddContractTruckPayload {
 
 export interface AddMultipleTrucksItem {
   truckId: number;
-  driverId: number;
+  /** null = no driver given yet (Driver Name / Contact No are optional). */
+  driverId: number | null;
   assignedOn: string;
   lrNumber: string;
   /** Optional live-tracking link (http/https). */

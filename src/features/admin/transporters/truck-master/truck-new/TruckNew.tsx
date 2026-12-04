@@ -94,24 +94,11 @@ const TruckNew = () => {
     )
       nextErrors.truckNumber = "Enter a valid truck number (e.g. AP09TC1234).";
 
-    if (!truckType) nextErrors.truckType = "Truck Type is required.";
-
-    if (!make) nextErrors.make = "Make is required.";
-
-    if (!trimmedModel) nextErrors.model = "Model is required.";
-
-    if (!manufactureYear) nextErrors.manufactureYear = "Year of Manufacture is required.";
-    else if (Number(manufactureYear) < MIN_MANUFACTURE_YEAR || Number(manufactureYear) > CURRENT_YEAR + 1)
+    // Only the truck number is required (as in the API); the other details are optional and only checked when filled in.
+    if (manufactureYear && (Number(manufactureYear) < MIN_MANUFACTURE_YEAR || Number(manufactureYear) > CURRENT_YEAR + 1))
       nextErrors.manufactureYear = `Enter a valid year (${MIN_MANUFACTURE_YEAR}-${CURRENT_YEAR + 1}).`;
 
-    if (!capacity) nextErrors.capacity = "Capacity is required.";
-    else if (Number(capacity) <= 0) nextErrors.capacity = "Enter a valid capacity.";
-
-    if (!capacityUnit) nextErrors.capacityUnit = "Capacity Unit is required.";
-
-    if (!fuelType) nextErrors.fuelType = "Fuel Type is required.";
-
-    if (!ownershipType) nextErrors.ownershipType = "Ownership Type is required.";
+    if (capacity && Number(capacity) <= 0) nextErrors.capacity = "Enter a valid capacity.";
 
     if (trackingUrl.trim() && !/^https?:\/\/.+/i.test(trackingUrl.trim())) {
       nextErrors.trackingUrl = "Enter a valid URL starting with http:// or https://";
@@ -122,11 +109,12 @@ const TruckNew = () => {
 
     const truckDetails = {
       truckNumber: trimmedTruckNumber,
+      // an empty detail is sent empty, so clearing it on Update Truck removes the saved value: text as "", numbers as null
       truckType,
       make,
       model: trimmedModel,
-      manufactureYear: Number(manufactureYear),
-      capacity: Number(capacity),
+      manufactureYear: manufactureYear ? Number(manufactureYear) : null,
+      capacity: capacity ? Number(capacity) : null,
       capacityUnit,
       fuelType,
       ownershipType,
@@ -195,7 +183,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <span className="form-field__label">
-              Truck Type <span className="form-field__required">*</span>
+              Truck Type
             </span>
             <SearchableSelect
               options={truckTypeOptions}
@@ -214,7 +202,7 @@ const TruckNew = () => {
         <div className="new-contract__grid">
           <div className="form-field">
             <span className="form-field__label">
-              Make <span className="form-field__required">*</span>
+              Make
             </span>
             <SearchableSelect
               options={makeOptions}
@@ -229,7 +217,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="model">
-              Model <span className="form-field__required">*</span>
+              Model
             </label>
             <input
               id="model"
@@ -244,7 +232,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="manufactureYear">
-              Year of Manufacture <span className="form-field__required">*</span>
+              Year of Manufacture
             </label>
             <input
               id="manufactureYear"
@@ -261,7 +249,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <label className="form-field__label" htmlFor="capacity">
-              Capacity <span className="form-field__required">*</span>
+              Capacity
             </label>
             <input
               id="capacity"
@@ -277,7 +265,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <span className="form-field__label">
-              Capacity Unit <span className="form-field__required">*</span>
+              Capacity Unit
             </span>
             <SearchableSelect
               options={capacityUnitOptions}
@@ -291,7 +279,7 @@ const TruckNew = () => {
 
           <div className="form-field">
             <span className="form-field__label">
-              Fuel Type <span className="form-field__required">*</span>
+              Fuel Type
             </span>
             <SearchableSelect
               options={fuelTypeOptions}
@@ -325,7 +313,7 @@ const TruckNew = () => {
         <div className="new-contract__grid">
           <div className="form-field">
             <span className="form-field__label">
-              Ownership Type <span className="form-field__required">*</span>
+              Ownership Type
             </span>
             <SearchableSelect
               options={ownershipTypeOptions}

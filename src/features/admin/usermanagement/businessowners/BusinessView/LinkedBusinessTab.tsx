@@ -13,6 +13,7 @@ import {
 import type { ChildBusiness } from "../../../../../core/store/businessProfilesApi";
 import { getErrorMessage } from "../../../../../core/api/getErrorMessage";
 import LookupLoadError from "../../../../../shared/components/feedback/LookupLoadError";
+import { usePermission } from "../../../../../core/auth/AuthContext";
 
 interface LinkedBusinessTabProps {
   ownerId: string;
@@ -28,8 +29,11 @@ const LinkedBusinessTab = ({ ownerId }: LinkedBusinessTabProps) => {
   const [selectedToAdd, setSelectedToAdd] = useState<string[]>([]);
   const [pendingRemove, setPendingRemove] = useState<ChildBusiness | null>(null);
   const [error, setError] = useState("");
+  // Linking / removing needs the key the API checks; without it the tab only lists the linked businesses
+  // (and the list of every business, offered only for linking, is not loaded).
+  const canManage = usePermission("profiles.business.manage");
 
-  const { data: allBusinesses = [], isError: businessesFailed } = useGetBusinessProfileSummaryQuery();
+  const { data: allBusinesses = [], isError: businessesFailed } = useGetBusinessProfileSummaryQuery(undefined, { skip: !canManage });
   const {
     data: childRows = [],
     isLoading: childrenLoading,
@@ -101,6 +105,8 @@ const LinkedBusinessTab = ({ ownerId }: LinkedBusinessTabProps) => {
     { key: "businessSubTypeName", header: "Sub Type", sortable: true },
     { key: "mobileNumber", header: "Mobile" },
     { key: "status", header: "Status", sortable: true },
+  ];
+  if (canManage) columns.push(
     {
       key: "actions",
       header: "Actions",
@@ -118,7 +124,7 @@ const LinkedBusinessTab = ({ ownerId }: LinkedBusinessTabProps) => {
         </button>
       ),
     },
-  ];
+  );
 
   return (
     <div className="business-owner-detail__tab-panel">
@@ -134,6 +140,7 @@ const LinkedBusinessTab = ({ ownerId }: LinkedBusinessTabProps) => {
         </button>
       </div>
 
+      {canManage && (
       <section className="business-owner-detail__linked-card">
         <h3>
           <UsersIcon aria-hidden /> Add Child Businesses
@@ -169,6 +176,7 @@ const LinkedBusinessTab = ({ ownerId }: LinkedBusinessTabProps) => {
           </p>
         )}
       </section>
+      )}
 
       {childrenLoading ? (
         <div className="business-owner-detail__notice" role="status">

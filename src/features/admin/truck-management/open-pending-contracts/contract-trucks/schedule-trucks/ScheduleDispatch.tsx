@@ -9,7 +9,7 @@ import ContractSummaryPanel from "../../../contract-trucks/ContractSummaryPanel"
 import PendingContractSelector from "../../../contract-trucks/PendingContractSelector";
 import AddressSelectField from "../../../contract-trucks/AddressSelectField";
 import { useContractQuantitySummary } from "../../../contract-trucks/useContractQuantitySummary";
-import { currentTimeValue, isPastDateTime, todayDateValue } from "../contractDispatch.options";
+import { currentTimeValue, defaultDispatchDateTime, isPastDateTime, todayDateValue } from "../contractDispatch.options";
 import { useSelectedContract } from "../../../../../../core/context/SelectedContractContext";
 import {
   useGetContractByContractNumberQuery,
@@ -75,8 +75,8 @@ const ScheduleDispatchForm = ({ contractNumber }: { contractNumber: string }) =>
   const buyerId = contract?.buyerId ?? 0;
   const contractId = contract?.id ?? 0;
 
-  // The time starts at the current time (hours and minutes) and can be changed.
-  const [form, setForm] = useState<FormState>(() => ({ ...initialFormState, time: currentTimeValue() }));
+  // The date and time start 15 minutes from now and can be changed.
+  const [form, setForm] = useState<FormState>(() => ({ ...initialFormState, ...defaultDispatchDateTime() }));
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -163,7 +163,7 @@ const ScheduleDispatchForm = ({ contractNumber }: { contractNumber: string }) =>
   };
 
   const handleReset = () => {
-    setForm({ ...initialFormState, time: currentTimeValue() });
+    setForm({ ...initialFormState, ...defaultDispatchDateTime() });
     setErrors({});
     setSubmitError("");
   };

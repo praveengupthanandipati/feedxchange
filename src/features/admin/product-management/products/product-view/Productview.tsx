@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, PackageIcon } from "../../../../../shared/components/icon";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -63,7 +64,7 @@ const Productview = () => {
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo ?? "/admin/products";
   const { data: product, isLoading, isError, error: loadError } = useGetProductByIdQuery(id ?? "", { skip: !id });
   // A real 404 means there is no such product; any other failure is a load error.
-  const loadFailed = isError && !(loadError && "status" in loadError && loadError.status === 404);
+  const loadFailed = isError && !isNotFoundError(loadError);
   const [deleteProduct] = useDeleteProductMutation();
   const [pendingDelete, setPendingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);

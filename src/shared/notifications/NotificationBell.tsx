@@ -12,13 +12,23 @@ import { formatApiDateTime } from "../utils/apiDateTime";
 import { disableDesktopNotifications, enableDesktopNotifications, getDesktopPermission, getDesktopPreference } from "./desktopNotify";
 import type { DesktopPermission } from "./desktopNotify";
 import { adminPath } from "../../core/routes/adminPaths";
+import { useAuth } from "../../core/auth/AuthContext";
+import { findPageForPath, opensPage } from "../../core/auth/menu";
+import { requiredPermissionsFor } from "../../core/auth/routePermissions";
 import { useNotificationConnection } from "./NotificationProvider";
 import { subscribeWebPush, unsubscribeWebPush } from "./webPush";
 import "./Notifications.scss";
 
 /** The header bell: unread count, the latest items, mark-as-read, and the opt-in for OS notifications. */
+const NOTIFICATIONS_PATH = "/admin/notifications";
+
 const NotificationBell = () => {
   const navigate = useNavigate();
+  // "View all" only for users who may open the Notifications screen (same rule as the route guard), never a "No access" page.
+  const { menu, can } = useAuth();
+  const notificationsPage = menu ? findPageForPath(menu, NOTIFICATIONS_PATH) : null;
+  const requiredKeys = notificationsPage ? null : requiredPermissionsFor(NOTIFICATIONS_PATH);
+  const canViewAll = notificationsPage ? opensPage(notificationsPage) : !requiredKeys || can(...requiredKeys);
   const { connected } = useNotificationConnection();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -107,9 +117,11 @@ const NotificationBell = () => {
             </ul>
           )}
           <div className="fx-bell__footer">
-            <button type="button" className="fx-bell__link" onClick={() => { setOpen(false); navigate("/admin/notifications"); }}>
-              View all
-            </button>
+            {canViewAll && (
+              <button type="button" className="fx-bell__link" onClick={() => { setOpen(false); navigate(NOTIFICATIONS_PATH); }}>
+                View all
+              </button>
+            )}
             {unread > 0 && (
               <button type="button" className="fx-bell__link" onClick={() => void markAll()}>
                 Mark all read

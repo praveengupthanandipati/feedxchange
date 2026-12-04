@@ -39,8 +39,8 @@ export interface AddTruckDetailsPayload {
   truckType?: string;
   make?: string;
   model?: string;
-  manufactureYear?: number;
-  capacity?: number;
+  manufactureYear?: number | null;
+  capacity?: number | null;
   capacityUnit?: string;
   fuelType?: string;
   ownershipType?: string;

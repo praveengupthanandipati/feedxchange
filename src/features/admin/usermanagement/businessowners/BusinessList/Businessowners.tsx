@@ -31,6 +31,7 @@ import {
   type BusinessOwnerStatus,
 } from "../../../../../core/store/businessProfilesApi";
 import { getErrorMessage } from "../../../../../core/api/getErrorMessage";
+import { useBusinessScope } from "../useBusinessScope";
 
 const PAGE_SIZE = 10;
 const DEFAULT_STATUS_FILTER: BusinessOwnerStatus = "Active";
@@ -247,13 +248,20 @@ const Businessowners = () => {
     refetchOnMountOrArgChange: true,
   });
   const [deleteBusinessProfile] = useDeleteBusinessProfileMutation();
+  // A business user sees only their own business and the ones linked under it, whatever their status.
+  const scope = useBusinessScope();
+  const defaultStatusFilter = scope.limited ? "All" : DEFAULT_STATUS_FILTER;
+  const visibleData = useMemo(
+    () => (scope.loading ? [] : (data ?? []).filter((row) => scope.allows(row.profileId))),
+    [data, scope],
+  );
 
   // GetBusinessProfileSummary has no address or group: each owner's location (primary address city), state and
   // group come from its profile details, loaded in the background so the list shows straight away.
   const [loadProfile] = useLazyGetBusinessProfileByIdQuery();
   const [profileExtras, setProfileExtras] = useState<Record<number, { location: string; stateName: string; groupName: string }>>({});
   useEffect(() => {
-    const ids = (data ?? []).map((row) => row.profileId).filter((id) => id && !(id in profileExtras));
+    const ids = visibleData.map((row) => row.profileId).filter((id) => id && !(id in profileExtras));
     if (ids.length === 0) return;
     let active = true;
     void Promise.all(
@@ -274,12 +282,12 @@ const Businessowners = () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, loadProfile]);
+  }, [visibleData, loadProfile]);
 
   const rows = useMemo(
     () =>
       // One card / row per business, even if the API lists the same profile more than once.
-      (data ?? []).filter((row, index, all) => all.findIndex((other) => other.profileId === row.profileId) === index).map((row) => {
+      visibleData.filter((row, index, all) => all.findIndex((other) => other.profileId === row.profileId) === index).map((row) => {
         const extra = profileExtras[row.profileId];
         if (!extra) return row;
         return {
@@ -289,10 +297,10 @@ const Businessowners = () => {
           groupName: row.groupName?.trim() || extra.groupName,
         };
       }),
-    [data, profileExtras],
+    [visibleData, profileExtras],
   );
   const [keyword, setKeyword] = useState("");
-  const [status, setStatus] = useState<string>(DEFAULT_STATUS_FILTER);
+  const [status, setStatus] = useState<string>(defaultStatusFilter);
   const [businessType, setBusinessType] = useState("All");
   const [location, setLocation] = useState("All");
   const [group, setGroup] = useState("All");
@@ -367,7 +375,8 @@ const Businessowners = () => {
       if (group !== "All" && (row.groupName?.trim() ?? "") !== group) return false;
 
       if (q) {
-        const haystack = [row.stateName, row.legalName, row.mobileNumber]
+        // what the placeholder promises: company (legal or trading) name, location (city and state) and mobile number
+        const haystack = [row.legalName, row.tradingName, row.location, row.stateName, row.mobileNumber]
           .join(" ")
           .toLowerCase();
         if (!haystack.includes(q)) return false;
@@ -386,7 +395,7 @@ const Businessowners = () => {
 
   const handleClearFilters = () => {
     setKeyword("");
-    setStatus(DEFAULT_STATUS_FILTER);
+    setStatus(defaultStatusFilter);
     setBusinessType("All");
     setLocation("All");
     setGroup("All");
@@ -439,7 +448,7 @@ const Businessowners = () => {
           />
         )}
 
-        {isLoading ? (
+        {isLoading || scope.loading ? (
           <p className="business-owners-cards__message">Loading business owners…</p>
         ) : error ? (
           <p className="business-owners-cards__message">Failed to load business owners.</p>

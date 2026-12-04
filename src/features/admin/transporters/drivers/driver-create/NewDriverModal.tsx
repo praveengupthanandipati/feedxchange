@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { addDriverSafely, DriverProblem, lookUpDriverWith } from "../addDriverSafely";
 import DatePickerInput from "../../../../../shared/components/dropdown/DatePickerInput";
 import { createPortal } from "react-dom";
 import { UserPlusIcon, XIcon } from "../../../../../shared/components/icon";
@@ -84,16 +85,16 @@ const NewDriverModal = ({
     setSubmitError(null);
 
     try {
-      await addDriver(buildDriverDetailsPayload(form)).unwrap();
-      // AddDriver only returns a status message, so read the saved record back to get its driverId.
-      const created = await fetchDriverByMobile(form.mobileNumber).unwrap();
-      if (!created) {
-        setSubmitError("Driver was saved, but could not be loaded back. Pick them from the list.");
-        return;
-      }
+      // Adds the driver and reads it back (AddDriver returns no id); a number that already belongs to a driver is reused,
+      // or reported when that driver is not active, instead of failing with "Driver not found.".
+      const created = await addDriverSafely({
+        payload: buildDriverDetailsPayload(form),
+        add: (payload) => addDriver(payload).unwrap(),
+        lookUp: lookUpDriverWith(fetchDriverByMobile),
+      });
       onCreated(created);
     } catch (err) {
-      setSubmitError(getErrorMessage(err, "Failed to save driver."));
+      setSubmitError(err instanceof DriverProblem ? err.message : getErrorMessage(err, "Failed to save driver."));
     } finally {
       setSubmitting(false);
     }
@@ -155,7 +156,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-dob">
-                  Date of Birth <span className="new-driver-modal__required">*</span>
+                  Date of Birth
                 </label>
                 <DatePickerInput
                   id="new-driver-dob"
@@ -168,7 +169,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <span className="new-driver-modal__label">
-                  Blood Group <span className="new-driver-modal__required">*</span>
+                  Blood Group
                 </span>
                 <SearchableSelect
                   options={bloodGroupOptions}
@@ -182,7 +183,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-experience">
-                  Experience (Years) <span className="new-driver-modal__required">*</span>
+                  Experience (Years)
                 </label>
                 <input
                   id="new-driver-experience"
@@ -201,7 +202,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field new-driver-modal__field--full">
                 <label htmlFor="new-driver-address">
-                  Address <span className="new-driver-modal__required">*</span>
+                  Address
                 </label>
                 <textarea
                   id="new-driver-address"
@@ -218,7 +219,7 @@ const NewDriverModal = ({
             <div className="new-driver-modal__grid">
               <div className="new-driver-modal__field">
                 <span className="new-driver-modal__label">
-                  License Type <span className="new-driver-modal__required">*</span>
+                  License Type
                 </span>
                 <SearchableSelect
                   options={licenseTypeOptions}
@@ -232,7 +233,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-license-number">
-                  License Number <span className="new-driver-modal__required">*</span>
+                  License Number
                 </label>
                 <input
                   id="new-driver-license-number"
@@ -247,7 +248,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-license-issued">
-                  License Issued Date <span className="new-driver-modal__required">*</span>
+                  License Issued Date
                 </label>
                 <DatePickerInput
                   id="new-driver-license-issued"
@@ -262,7 +263,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-license-expiry">
-                  License Expiry Date <span className="new-driver-modal__required">*</span>
+                  License Expiry Date
                 </label>
                 <DatePickerInput
                   id="new-driver-license-expiry"
@@ -280,7 +281,7 @@ const NewDriverModal = ({
             <div className="new-driver-modal__grid">
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-emergency-name">
-                  Emergency Contact Name <span className="new-driver-modal__required">*</span>
+                  Emergency Contact Name
                 </label>
                 <input
                   id="new-driver-emergency-name"
@@ -297,7 +298,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-emergency-number">
-                  Emergency Contact Number <span className="new-driver-modal__required">*</span>
+                  Emergency Contact Number
                 </label>
                 <input
                   id="new-driver-emergency-number"
@@ -321,7 +322,7 @@ const NewDriverModal = ({
             <div className="new-driver-modal__grid">
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-aadhar">
-                  Aadhar Number <span className="new-driver-modal__required">*</span>
+                  Aadhar Number
                 </label>
                 <input
                   id="new-driver-aadhar"
@@ -340,7 +341,7 @@ const NewDriverModal = ({
 
               <div className="new-driver-modal__field">
                 <label htmlFor="new-driver-pan">
-                  PAN Number <span className="new-driver-modal__required">*</span>
+                  PAN Number
                 </label>
                 <input
                   id="new-driver-pan"

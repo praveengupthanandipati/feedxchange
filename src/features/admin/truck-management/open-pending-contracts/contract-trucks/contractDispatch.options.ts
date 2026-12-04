@@ -15,11 +15,23 @@ export const todayDateValue = (): string => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
 
-/** True when the date (YYYY-MM-DD) and time (HH:MM) are before the current minute; false when either is empty. */
+/** A new truck or schedule starts 15 minutes from now: that moment's date (YYYY-MM-DD) and time (HH:MM). */
+const DEFAULT_LEAD_MS = 15 * 60 * 1000;
+export const defaultDispatchDateTime = (): { date: string; time: string } => {
+  const at = new Date(Date.now() + DEFAULT_LEAD_MS);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`, time: `${pad(at.getHours())}:${pad(at.getMinutes())}` };
+};
+
+/**
+ * How far behind "now" a date and time may be and still count as now. The forms start on the current date and time; filling
+ * them in takes a few minutes, and that default must not turn into "can't be in the past" by the time Save is clicked.
+ */
+const PAST_GRACE_MS = 30 * 60 * 1000;
+
+/** True when the date (YYYY-MM-DD) and time (HH:MM) are more than 30 minutes in the past; false when either is empty. */
 export const isPastDateTime = (date: string, time: string): boolean => {
   if (!date || !time) return false;
   const chosen = new Date(`${date}T${time}`);
-  const now = new Date();
-  now.setSeconds(0, 0);
-  return !Number.isNaN(chosen.getTime()) && chosen.getTime() < now.getTime();
+  return !Number.isNaN(chosen.getTime()) && chosen.getTime() < Date.now() - PAST_GRACE_MS;
 };

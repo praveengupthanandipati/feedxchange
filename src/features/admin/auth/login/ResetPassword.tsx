@@ -58,8 +58,21 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
     return () => window.clearTimeout(timer);
   }, [wait]);
 
+  // Set at once (buttons are only disabled after the next render), so fast repeated clicks send one request: one
+  // reset email, one code check, one password change.
+  const busy = useRef(false);
+  const once = async (task: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await task();
+    } finally {
+      busy.current = false;
+    }
+  };
+
   /** Sends (or re-sends) the reset code. */
-  const sendCode = async (resend: boolean) => {
+  const sendCode = (resend: boolean) => once(async () => {
     try {
       const reply = await forgotPassword({ email: email.trim() }).unwrap();
       setAccount({ userId: Number(reply?.userId) || 0, token: reply?.token ?? null });
@@ -76,7 +89,7 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
     } catch (error) {
       setNotice({ kind: "error", text: apiErrorMessage(error, "We couldn't send the reset code. Please try again.") });
     }
-  };
+  });
 
   const submitEmail = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -110,11 +123,15 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
     fill(event.clipboardData.getData("text"));
   };
 
-  const submitOtp = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submitOtp = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (verifying) return;
     const otp = digits.join("");
     if (otp.length < OTP_LENGTH) return setNotice({ kind: "error", text: `Enter the ${OTP_LENGTH}-digit code from your email.` });
+    void once(() => checkOtp(otp));
+  };
+
+  const checkOtp = async (otp: string) => {
     try {
       const ok = await validateOtp({ registrationId: account.userId, otp }).unwrap();
       if (ok === false) {
@@ -131,7 +148,7 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
   };
 
   // ---------- new password ----------
-  const submitPassword = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submitPassword = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
     const missing = PASSWORD_RULES.filter((rule) => !rule.test(password));
@@ -141,8 +158,12 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
       // The code was right but the server sent no reset token, so the password can only be set from the emailed link.
       return setNotice({ kind: "error", text: "We couldn't set the password here. Please use the reset link in your email." });
     }
+    void once(() => savePassword(account.token as string));
+  };
+
+  const savePassword = async (token: string) => {
     try {
-      await resetPassword({ token: account.token, newPassword: password }).unwrap();
+      await resetPassword({ token, newPassword: password }).unwrap();
       setNotice(null);
       setStep("done");
     } catch (error) {
