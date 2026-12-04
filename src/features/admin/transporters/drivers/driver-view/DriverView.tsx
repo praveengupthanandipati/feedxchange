@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, PenLineIcon, SendIcon } from "../../../../../shared/components/icon";
@@ -39,7 +40,7 @@ const DriverView = () => {
 
   const { data: driver, isLoading, isError, error: loadError } = useGetDriverByIdQuery(id ?? "", { skip: !id });
   // A real 404 means there is no such driver; any other failure is a load error.
-  const loadFailed = isError && !(loadError && "status" in loadError && loadError.status === 404);
+  const loadFailed = isError && !isNotFoundError(loadError);
 
   if (!driver) {
     return (

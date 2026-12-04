@@ -60,9 +60,37 @@ const readState = (): AuthState => {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// The last menu the API sent for this user. When /api/Access/menu can't be reached, the sidebar keeps this menu instead of
+// switching to the older built-in one (which has different sections). Only the layout is kept; permissions still come from the API.
+const MENU_CACHE_KEY = "fx.accessMenu";
+const readCachedMenu = (userId: string): AccessMenu | null => {
+  if (!userId) return null;
+  try {
+    const cached = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) ?? "null") as { userId?: string; menu?: AccessMenu } | null;
+    return cached?.userId === userId && cached.menu && Array.isArray(cached.menu.modules) ? normalizeMenu(cached.menu) : null;
+  } catch {
+    return null;
+  }
+};
+const saveCachedMenu = (userId: string, menu: AccessMenu) => {
+  try {
+    localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ userId, menu }));
+  } catch {
+    // storage unavailable: the menu just isn't remembered
+  }
+};
+const clearCachedMenu = () => {
+  try {
+    localStorage.removeItem(MENU_CACHE_KEY);
+  } catch {
+    // nothing to clear
+  }
+};
+const MENU_RETRY_DELAYS_MS = [2000, 5000];
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<AuthState>(readState);
-  const [menu, setMenu] = useState<AccessMenu | null>(null);
+  const [menu, setMenu] = useState<AccessMenu | null>(() => readCachedMenu(getUserId()));
   const lastUserId = useRef(state.userId);
 
   const [postLogoutPath, setPostLogoutPath] = useState<string | null>(null);
@@ -78,6 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     revokeSessionOnServer(); // reads the refresh token, so it must run before the session is cleared
     clearSession();
     resetApiCaches(); // the next user must not see this user's cached data
+    clearCachedMenu();
     setMenu(null);
     setPostLogoutPath("/"); // signing out on purpose leads back to the public website
     setState(readState());
@@ -96,7 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // never show the previous user's screens while a different user's menu loads (a refresh of the SAME user keeps the menu)
     if (lastUserId.current !== state.userId) {
       lastUserId.current = state.userId;
-      setMenu(null);
+      setMenu(readCachedMenu(state.userId));
       // nor the previous user's cached API data (lists are limited per user on the server)
       resetApiCaches();
     }
@@ -113,13 +142,34 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       })
       .catch(() => undefined);
 
-    apiFetch("/api/Access/menu", { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: AccessMenu | null) => {
-        if (data && Array.isArray(data.modules)) setMenu(normalizeMenu(data));
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
+    // A failed menu call is tried again a couple of times; meanwhile the last menu loaded for this user stays.
+    const userId = state.userId;
+    let retryTimer: number | undefined;
+    const loadMenu = (attempt: number) => {
+      const retry = () => {
+        if (controller.signal.aborted || attempt >= MENU_RETRY_DELAYS_MS.length) return;
+        retryTimer = window.setTimeout(() => loadMenu(attempt + 1), MENU_RETRY_DELAYS_MS[attempt]);
+      };
+      apiFetch("/api/Access/menu", { signal: controller.signal })
+        .then((response) => {
+          if (response.ok) return response.json();
+          // 4xx: the API has no menu for this user (an older API) - nothing to retry
+          if (response.status >= 500) retry();
+          return null;
+        })
+        .then((data: AccessMenu | null) => {
+          if (data && Array.isArray(data.modules)) {
+            setMenu(normalizeMenu(data));
+            saveCachedMenu(userId, data);
+          }
+        })
+        .catch(retry);
+    };
+    loadMenu(0);
+    return () => {
+      controller.abort();
+      window.clearTimeout(retryTimer);
+    };
   }, [state.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo<AuthContextValue>(

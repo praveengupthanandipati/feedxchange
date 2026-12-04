@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronLeftIcon,
@@ -38,6 +38,8 @@ import Can from "../../../core/auth/Can";
 import { getErrorMessage } from "../../../core/api/getErrorMessage";
 
 const PAGE_SIZE = 10;
+/** A filter an overview chart can leave out (its own), so the other choices stay visible. */
+type OverviewFilter = "status" | "focus" | "search" | "period";
 const DASHBOARD_KEY = "fx-contracts-dashboard"; // "shown" | "hidden"
 
 const readDashboardShown = () => {
@@ -281,15 +283,18 @@ const Contracts = () => {
   }, [contractStatuses, statusFilter]);
 
 
-const filteredRows = useMemo(() => {
-  const searchText = keyword.trim().toLowerCase();
-  const selectedStatus = normalizeStatus(statusFilter.trim());
+  /**
+   * One test for every filter, shared by the list and the overview so their numbers always agree. `skip` leaves one
+   * filter out: each overview chart ignores its own filter, so the other choices stay visible to switch to.
+   */
+  const rowMatches = useCallback((row: Contract, skip?: OverviewFilter) => {
+    const searchText = skip === "search" ? "" : keyword.trim().toLowerCase();
+    const selectedStatus = skip === "status" ? "" : normalizeStatus(statusFilter.trim());
 
-  return rows.filter((row) => {
     // deleted contracts are not listed (there is no Deleted filter)
     if (normalizeStatus(row.status ?? "") === "deleted") return false;
     // a "needs attention" group picked in the overview
-    if (focusIds && !focusIds.has(row.contractNumber)) return false;
+    if (skip !== "focus" && focusIds && !focusIds.has(row.contractNumber)) return false;
 
     if (selectedStatus) {
       const matchedStatus = contractStatuses.find(
@@ -308,7 +313,7 @@ const filteredRows = useMemo(() => {
     
 
     // Period (contract date)
-    if (!inPeriod(period, row.dateValue)) return false;
+    if (skip !== "period" && !inPeriod(period, row.dateValue)) return false;
 
     // Search
     if (searchText) {
@@ -327,15 +332,26 @@ const filteredRows = useMemo(() => {
     }
 
     return true;
-  });
-}, [
-  rows,
-  contractStatuses,
-  keyword,
-  statusFilter,
-  period,
-  focusIds,
-]);
+  }, [contractStatuses, keyword, statusFilter, period, focusIds]);
+
+  const filteredRows = useMemo(() => rows.filter((row) => rowMatches(row)), [rows, rowMatches]);
+
+  // The overview's data: the API contracts behind the list rows that pass the filters (all of them for the headline
+  // numbers, all but its own filter for each chart).
+  const overviewData = useMemo(() => {
+    if (!businessData) return undefined;
+    const subset = (skip?: OverviewFilter) => {
+      const numbers = new Set(rows.filter((row) => rowMatches(row, skip)).map((row) => row.contractNumber));
+      return businessData.filter((contract) => numbers.has(contract.contractNumber));
+    };
+    return {
+      contracts: subset(),
+      byStatus: subset("status"),
+      byAttention: subset("focus"),
+      byMonth: subset("period"),
+      byRanking: subset("search"),
+    };
+  }, [businessData, rows, rowMatches]);
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const currentPageClamped = Math.min(currentPage, totalPages);
   const pagedRows = filteredRows.slice(
@@ -465,7 +481,9 @@ const filteredRows = useMemo(() => {
 
       {dashboardShown && (
         <ContractsDashboard
-          contracts={businessData}
+          contracts={overviewData?.contracts}
+          breakdowns={overviewData}
+          hasAnyContracts={(businessData?.length ?? 0) > 0}
           loading={isLoading}
           error={isError}
           now={now}

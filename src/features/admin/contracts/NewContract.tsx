@@ -1036,6 +1036,11 @@ const { data: products, isError: productsFailed } = useGetProductsQuery();
 
     const quantity = Number(qty) || 0;
     const tolerance = Number(poTolerance) || 0;
+    // PO tolerance is the allowed variation on the quantity: min / max follow it (e.g. 120 MT at 2% = 117.6 - 122.4 MT).
+    // Sending min = max = quantity made the tolerance meaningless (nothing above the quantity could be invoiced).
+    const roundMT = (value: number) => Math.round(value * 1000) / 1000;
+    const minQuantity = roundMT(quantity * (1 - tolerance / 100));
+    const maxQuantity = roundMT(quantity * (1 + tolerance / 100));
     // Saved as the product rate (before GST) however it was entered, as every existing contract stores it.
     const rate = baseRate;
     // Stored as the readable text ("5% GST", "FOR Delivery") so lists and messages can show them as they are.
@@ -1099,10 +1104,10 @@ const { data: products, isError: productsFailed } = useGetProductsQuery();
         totalQuantityMT: quantity,
         productId: Number(productId),
         tolerancePercentage: tolerance,
-        // Derived from the quantity on the form, not the stored contract — otherwise
+        // Derived from the quantity and tolerance on the form, not the stored contract — otherwise
         // editing the quantity leaves the old min/max behind.
-        minQuantityMT: quantity,
-        maxQuantityMT: quantity,
+        minQuantityMT: minQuantity,
+        maxQuantityMT: maxQuantity,
         dispatchedQuantityMT: existingContract?.dispatchedQuantityMT ?? 0,
         pendingQuantityMT: Math.max(0, quantity - (existingContract?.dispatchedQuantityMT ?? 0)),
         pricePerMT: rate,
@@ -1186,8 +1191,8 @@ const { data: products, isError: productsFailed } = useGetProductsQuery();
 
         tolerancePercentage: tolerance,
 
-        minQuantityMT: quantity,
-        maxQuantityMT: quantity,
+        minQuantityMT: minQuantity,
+        maxQuantityMT: maxQuantity,
 
         dispatchedQuantityMT: 0,
         pendingQuantityMT: quantity,

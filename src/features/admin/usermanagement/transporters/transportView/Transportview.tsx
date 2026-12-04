@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, BellIcon, CreditCardIcon, PenLineIcon, PhoneIcon, Share2Icon, UserIcon } from "../../../../../shared/components/icon";
 import { useGetTransporterProfileByIdQuery } from "../../../../../core/store/transportersApi";
@@ -43,7 +44,7 @@ const Transportview = () => {
     error: loadError,
   } = useGetTransporterProfileByIdQuery(id ?? "", { skip: !id });
   // A real 404 means there is no such transporter; any other failure is a load error.
-  const loadFailed = isError && !(loadError && "status" in loadError && loadError.status === 404);
+  const loadFailed = isError && !isNotFoundError(loadError);
 
   const profile = useMemo(() => (rawProfile ? mapTransporterProfileDetail(rawProfile) : null), [rawProfile]);
   const recipientOptions = useMemo(() => (profile ? toRecipientOptions(profile) : []), [profile]);

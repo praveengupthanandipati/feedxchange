@@ -80,44 +80,26 @@ export function validateDriverForm(values: DriverFormValues): DriverFormErrors {
   else if (!MOBILE_NUMBER_REGEX.test(values.mobileNumber))
     errors.mobileNumber = "Enter a valid 10-digit mobile number.";
 
-  if (!values.dateOfBirth) errors.dateOfBirth = "Date of Birth is required.";
-  else if (calculateAge(values.dateOfBirth) < MIN_DRIVER_AGE)
+  // Only the name and mobile number are required (as in the API); every other detail is optional and is only checked when filled in.
+  if (values.dateOfBirth && calculateAge(values.dateOfBirth) < MIN_DRIVER_AGE)
     errors.dateOfBirth = `Driver must be at least ${MIN_DRIVER_AGE} years old.`;
 
-  if (!values.bloodGroup) errors.bloodGroup = "Blood Group is required.";
-
-  if (!values.experienceYears) errors.experienceYears = "Experience is required.";
-  else if (Number(values.experienceYears) < 0 || Number(values.experienceYears) > 50)
+  if (values.experienceYears && (Number(values.experienceYears) < 0 || Number(values.experienceYears) > 50))
     errors.experienceYears = "Enter a valid number of years (0-50).";
 
-  if (!values.address.trim()) errors.address = "Address is required.";
-
-  if (!values.licenseType) errors.licenseType = "License Type is required.";
-
-  if (!values.licenseNumber.trim()) errors.licenseNumber = "License Number is required.";
-
-  if (!values.licenseIssuedDate) errors.licenseIssuedDate = "License Issued Date is required.";
-  else if (new Date(values.licenseIssuedDate) > new Date())
+  if (values.licenseIssuedDate && new Date(values.licenseIssuedDate) > new Date())
     errors.licenseIssuedDate = "License Issued Date cannot be in the future.";
 
-  if (!values.licenseExpiryDate) errors.licenseExpiryDate = "License Expiry Date is required.";
-  else if (values.licenseIssuedDate && new Date(values.licenseExpiryDate) <= new Date(values.licenseIssuedDate))
+  if (values.licenseExpiryDate && values.licenseIssuedDate && new Date(values.licenseExpiryDate) <= new Date(values.licenseIssuedDate))
     errors.licenseExpiryDate = "License Expiry Date must be after the Issued Date.";
 
-  if (!values.emergencyContactName.trim())
-    errors.emergencyContactName = "Emergency Contact Name is required.";
-
-  if (!values.emergencyContactNumber)
-    errors.emergencyContactNumber = "Emergency Contact Number is required.";
-  else if (!MOBILE_NUMBER_REGEX.test(values.emergencyContactNumber))
+  if (values.emergencyContactNumber && !MOBILE_NUMBER_REGEX.test(values.emergencyContactNumber))
     errors.emergencyContactNumber = "Enter a valid 10-digit mobile number.";
 
-  if (!values.aadharNumber) errors.aadharNumber = "Aadhar Number is required.";
-  else if (!AADHAR_NUMBER_REGEX.test(values.aadharNumber))
+  if (values.aadharNumber && !AADHAR_NUMBER_REGEX.test(values.aadharNumber))
     errors.aadharNumber = "Enter a valid 12-digit Aadhar number.";
 
-  if (!values.panNumber) errors.panNumber = "PAN Number is required.";
-  else if (!PAN_NUMBER_REGEX.test(values.panNumber))
+  if (values.panNumber && !PAN_NUMBER_REGEX.test(values.panNumber))
     errors.panNumber = "Enter a valid PAN number (e.g. ABCDE1234F).";
 
   return errors;
@@ -125,21 +107,24 @@ export function validateDriverForm(values: DriverFormValues): DriverFormErrors {
 
 /** Maps the form values onto the AddDriver/UpdateDriver request body. */
 export function buildDriverDetailsPayload(values: DriverFormValues): AddDriverPayload {
+  // An empty detail is sent empty, so clearing it on Edit Driver removes the saved value: text as "", dates and numbers as null.
+  const text = (value: string) => value.trim();
+  const date = (value: string) => (value ? new Date(value).toISOString() : null);
   return {
     driverName: values.driverName.trim(),
     mobileNumber: values.mobileNumber,
-    licenseNumber: values.licenseNumber.trim(),
-    licenseExpiryDate: new Date(values.licenseExpiryDate).toISOString(),
-    dateOfBirth: new Date(values.dateOfBirth).toISOString(),
-    address: values.address.trim(),
-    licenseType: values.licenseType,
-    licenseIssuedDate: new Date(values.licenseIssuedDate).toISOString(),
-    emergencyContactName: values.emergencyContactName.trim(),
-    emergencyContactNumber: values.emergencyContactNumber,
-    bloodGroup: values.bloodGroup,
-    experienceYears: Number(values.experienceYears),
-    aadharNumber: values.aadharNumber,
-    panNumber: values.panNumber,
+    licenseNumber: text(values.licenseNumber),
+    licenseExpiryDate: date(values.licenseExpiryDate),
+    dateOfBirth: date(values.dateOfBirth),
+    address: text(values.address),
+    licenseType: text(values.licenseType),
+    licenseIssuedDate: date(values.licenseIssuedDate),
+    emergencyContactName: text(values.emergencyContactName),
+    emergencyContactNumber: text(values.emergencyContactNumber),
+    bloodGroup: text(values.bloodGroup),
+    experienceYears: values.experienceYears ? Number(values.experienceYears) : null,
+    aadharNumber: text(values.aadharNumber),
+    panNumber: text(values.panNumber),
     actionPerformedBy: Number(localStorage.getItem("userId")) || 0,
   };
 }

@@ -14,6 +14,7 @@ import {
   type Invoice,
 } from "../../../../core/store/sellerInvoiceApi";
 import { useNotifyPrompt } from "../../../../shared/notifications/useNotifyPrompt";
+import { usePermission } from "../../../../core/auth/AuthContext";
 // the dashboards' table toolbar (bd-toolbar) and note (bd-note) styles
 import "../../business-dashboard/BusinessDashboard.scss";
 import { DATE_PRESETS, presetRange } from "../dateRanges";
@@ -113,6 +114,8 @@ const DeductionLines = ({ invoice }: { invoice: Invoice }) => {
 const EditSellerInvoices = () => {
   // opened from a report with ?invoice=<number>&invoiceId=<id>: that invoice is searched, whatever its status, and its adjustments are opened
   const [linkParams] = useSearchParams();
+  // Edit / Cancel need the keys UpdateInvoice / CancelInvoice check; a view-only role (e.g. Business Admin) gets no Actions column.
+  const canManage = usePermission("seller-invoice.manage", "VIEW_SELLER_INVOICES.manage");
   const linkedInvoice = linkParams.get("invoice") ?? "";
   const [status, setStatus] = useState(linkedInvoice ? "" : "Uncleared");
   const [search, setSearch] = useState(linkedInvoice);
@@ -390,7 +393,7 @@ const EditSellerInvoices = () => {
             </div>
           }
           exportName="Seller Invoices"
-          columns={columns}
+          columns={canManage ? columns : columns.filter((column) => column.key !== "actions")}
           data={items}
           rowKey={(row) => String(row.invoiceId)}
           expandedRowKeys={openDeductions}

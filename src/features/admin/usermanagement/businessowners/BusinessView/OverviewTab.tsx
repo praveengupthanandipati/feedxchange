@@ -127,7 +127,7 @@ const OverviewTab = ({ profile }: OverviewTabProps) => {
         <Table
           columns={brokerageColumns}
           data={profile.brokerageCharges}
-          rowKey={(row) => row.product}
+          rowKey={(row) => row.id}
           emptyMessage="No brokerage charges configured."
         />
       </section>
@@ -137,7 +137,7 @@ const OverviewTab = ({ profile }: OverviewTabProps) => {
         <Table
           columns={capacityColumns}
           data={profile.capacity}
-          rowKey={(row) => row.product}
+          rowKey={(row) => row.id}
           emptyMessage="No capacity requirements configured."
         />
       </section>

@@ -10,6 +10,7 @@ const ROLE_KEY_KEY = "roleKey";
 // Keys written by Login.tsx that must go when the user logs out.
 const PROFILE_KEYS = [
   "userId",
+  "profileId",
   "businessProfileId",
   "firstName",
   "lastName",
@@ -111,7 +112,13 @@ export const isTransporterRole = (): boolean => getRoleKey().toLowerCase().start
 
 export const isSuperAdmin = (): boolean => getRoleKey().toLowerCase() === "feedxchange.super-admin";
 
+/** A business user (role business.admin / manager / operator): sees only their own business and its linked businesses. */
+export const isBusinessRole = (): boolean => getRoleKey().toLowerCase().startsWith("business.");
+
 export const getUserId = (): string => read("userId") ?? "";
+
+/** The signed-in user's own profile (their business, transporter or promoter profile); 0 when unknown (a session from before it was stored). */
+export const getProfileId = (): number => Number(read("profileId")) || 0;
 
 export const getDisplayName = (): string => {
   const name = `${read("firstName") ?? ""} ${read("lastName") ?? ""}`.trim();

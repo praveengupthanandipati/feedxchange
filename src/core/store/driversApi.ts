@@ -31,15 +31,15 @@ export interface AddDriverPayload {
   mobileNumber: string;
   // Only the name and mobile number are required; the rest can be filled in later from Edit Driver.
   licenseNumber?: string;
-  licenseExpiryDate?: string;
-  dateOfBirth?: string;
+  licenseExpiryDate?: string | null;
+  dateOfBirth?: string | null;
   address?: string;
   licenseType?: string;
-  licenseIssuedDate?: string;
+  licenseIssuedDate?: string | null;
   emergencyContactName?: string;
   emergencyContactNumber?: string;
   bloodGroup?: string;
-  experienceYears?: number;
+  experienceYears?: number | null;
   aadharNumber?: string;
   panNumber?: string;
   actionPerformedBy: number;

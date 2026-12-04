@@ -52,6 +52,13 @@ const flatten = (pages: AccessPage[]): AccessPage[] => pages.flatMap((page) => [
 
 export const allPages = (menu: AccessMenu): AccessPage[] => menu.modules.flatMap((module) => flatten(module.pages));
 
+/**
+ * Whether the page may be opened: allowed, and its actions (when the API sends them) include viewing. A page that is "allowed" with an
+ * empty action list (e.g. Reports > Seller Buyer Account for a transporter, whose Reports is not allowed) grants nothing.
+ */
+export const opensPage = (page: AccessPage): boolean =>
+  page.allowed && (!page.actions || (Object.keys(page.actions).length > 0 && page.actions.view !== false));
+
 /** The page a URL belongs to. Fixed paths win over ones with parameters ("/admin/products/new" over "/admin/products/:id"). */
 export const findPageForPath = (menu: AccessMenu, pathname: string): AccessPage | null => {
   const pages = allPages(menu);
@@ -65,7 +72,7 @@ export const findPageForPath = (menu: AccessMenu, pathname: string): AccessPage 
     (a, b) =>
       params(a.routePath!) - params(b.routePath!) ||
       b.routePath!.length - a.routePath!.length ||
-      Number(b.allowed) - Number(a.allowed),
+      Number(opensPage(b)) - Number(opensPage(a)),
   );
   return matches[0];
 };

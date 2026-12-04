@@ -4,6 +4,7 @@ import Table from "../../../../../shared/components/table/Table";
 import type { TableColumn } from "../../../../../shared/components/table/table.types";
 import ShareModal from "../../../../../shared/components/dialog/ShareModal";
 import ShareInformationModal from "../../../../../shared/notifications/ShareInformationModal";
+import Can from "../../../../../core/auth/Can";
 import type { ShareModalPayload } from "../../../../../shared/components/dialog/ShareModal";
 import { openShare } from "../../../../../shared/utils/openShare";
 import type { BankRow, DocumentRow, BusinessOwnerProfile } from "./businessOwnerDetail.data";
@@ -105,13 +106,16 @@ const BankDetailsTab = ({ profile }: BankDetailsTabProps) => {
       <section className="business-owner-detail__section">
         <div className="business-owner-detail__section-header">
           <h2 className="business-owner-detail__section-title">Bank Details</h2>
-          <button
-            type="button"
-            className="business-owners-btn business-owners-btn--warning"
-            onClick={() => setBankModalOpen(true)}
-          >
-            <MailIcon aria-hidden /> Send Bank Details
-          </button>
+          {/* the send dialog needs notifications.send (without it the dialog never opens) */}
+          <Can any={["notifications.send"]}>
+            <button
+              type="button"
+              className="business-owners-btn business-owners-btn--warning"
+              onClick={() => setBankModalOpen(true)}
+            >
+              <MailIcon aria-hidden /> Send Bank Details
+            </button>
+          </Can>
         </div>
         <p className="business-owner-detail__hint">Here you can manage the banks and documents associated with the user.</p>
         <Table

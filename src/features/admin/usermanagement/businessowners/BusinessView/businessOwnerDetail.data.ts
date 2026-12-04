@@ -3,6 +3,8 @@ import type { SearchableSelectOption } from "../../../../../shared/components/dr
 import type { BusinessProfileDetail } from "../../../../../core/store/businessProfilesApi";
 
 export interface BrokerageChargeRow {
+  /** Unique row key (a product can appear more than once, and its name can be missing). */
+  id: string;
   productId: number;
   product: string;
   buyCharge: number;
@@ -10,6 +12,8 @@ export interface BrokerageChargeRow {
 }
 
 export interface CapacityRow {
+  /** Unique row key (a product can appear more than once, and its name can be missing). */
+  id: string;
   productId: number;
   product: string;
   tpd: number;
@@ -127,13 +131,15 @@ export function mapBusinessProfileDetail(profile: BusinessProfileDetail): Busine
     businessDescription: profile.aboutProfile ?? "",
     buyBrokerageCharges: details?.buyBrokerageCharges != null ? String(details.buyBrokerageCharges) : "",
     sellBrokerageCharges: details?.sellBrokerageCharges != null ? String(details.sellBrokerageCharges) : "",
-    brokerageCharges: (profile.buySellCharges ?? []).map((charge) => ({
+    brokerageCharges: (profile.buySellCharges ?? []).map((charge, index) => ({
+      id: `${charge.chargeId ?? "c"}-${index}`,
       productId: charge.productId,
       product: charge.productName,
       buyCharge: charge.buyCharge,
       sellCharge: charge.sellCharge,
     })),
-    capacity: (profile.capacityRequirements ?? []).map((req) => ({
+    capacity: (profile.capacityRequirements ?? []).map((req, index) => ({
+      id: `${req.capacityRequirementId ?? "r"}-${index}`,
       productId: req.productId,
       product: req.productName,
       tpd: req.tonsPerDay,

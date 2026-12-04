@@ -3,6 +3,7 @@ import { ExternalLinkIcon, MailIcon } from "../../../../../shared/components/ico
 import Table from "../../../../../shared/components/table/Table";
 import type { TableColumn } from "../../../../../shared/components/table/table.types";
 import ShareInformationModal from "../../../../../shared/notifications/ShareInformationModal";
+import Can from "../../../../../core/auth/Can";
 import type { AddressRow, ContactRow, BusinessOwnerProfile } from "./businessOwnerDetail.data";
 
 interface ContactsTabProps {
@@ -52,13 +53,16 @@ const ContactsTab = ({ profile }: ContactsTabProps) => {
       <section className="business-owner-detail__section">
         <div className="business-owner-detail__section-header">
           <h2 className="business-owner-detail__section-title">Additional Address</h2>
-          <button
-            type="button"
-            className="business-owners-btn business-owners-btn--warning"
-            onClick={() => setAddressModalOpen(true)}
-          >
-            <MailIcon aria-hidden /> Send Address
-          </button>
+          {/* the send dialog needs notifications.send (without it the dialog never opens) */}
+          <Can any={["notifications.send"]}>
+            <button
+              type="button"
+              className="business-owners-btn business-owners-btn--warning"
+              onClick={() => setAddressModalOpen(true)}
+            >
+              <MailIcon aria-hidden /> Send Address
+            </button>
+          </Can>
         </div>
         <Table
           columns={addressColumns}
@@ -71,13 +75,15 @@ const ContactsTab = ({ profile }: ContactsTabProps) => {
       <section className="business-owner-detail__section">
         <div className="business-owner-detail__section-header">
           <h2 className="business-owner-detail__section-title">Additional Contacts</h2>
-          <button
-            type="button"
-            className="business-owners-btn business-owners-btn--warning"
-            onClick={() => setContactModalOpen(true)}
-          >
-            <MailIcon aria-hidden /> Send Message
-          </button>
+          <Can any={["notifications.send"]}>
+            <button
+              type="button"
+              className="business-owners-btn business-owners-btn--warning"
+              onClick={() => setContactModalOpen(true)}
+            >
+              <MailIcon aria-hidden /> Send Message
+            </button>
+          </Can>
         </div>
         <Table
           columns={contactColumns}

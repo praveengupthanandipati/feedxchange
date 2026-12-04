@@ -25,6 +25,8 @@ interface DriverSelectFieldsProps {
    * A typed name arrives in `driverId` (it is not a known id); the screen adds the driver to the master on save.
    */
   directEntry?: boolean;
+  /** Driver Name and Contact No may be left empty (no "*"). */
+  optional?: boolean;
 }
 
 /**
@@ -32,7 +34,7 @@ interface DriverSelectFieldsProps {
  * Either field fills the other, and "+" in the search box opens the New Driver popup —
  * the driver is saved to Driver Master and filled in here so the user can carry on.
  */
-const DriverSelectFields = ({ value, onChange, nameError, phoneError, directEntry = false }: DriverSelectFieldsProps) => {
+const DriverSelectFields = ({ value, onChange, nameError, phoneError, directEntry = false, optional = false }: DriverSelectFieldsProps) => {
   const { data: drivers } = useGetAllActiveDriversQuery();
   const [fetchDriverByMobile, { isFetching: loadingDriverByMobile }] = useLazyGetDriverByMobileQuery();
 
@@ -131,7 +133,7 @@ const DriverSelectFields = ({ value, onChange, nameError, phoneError, directEntr
     <>
       <div className="assign-truck-drawer__field">
         <label className="assign-truck-drawer__label">
-          Driver Name <span className="assign-truck-drawer__required">*</span>
+          Driver Name {!optional && <span className="assign-truck-drawer__required">*</span>}
         </label>
         <SearchableSelect
           options={driverOptions}
@@ -148,7 +150,7 @@ const DriverSelectFields = ({ value, onChange, nameError, phoneError, directEntr
 
       <div className="assign-truck-drawer__field">
         <label className="assign-truck-drawer__label">
-          Driver Contact No <span className="assign-truck-drawer__required">*</span>
+          Driver Contact No {!optional && <span className="assign-truck-drawer__required">*</span>}
         </label>
         <SearchableSelect
           options={driverMobileOptions}

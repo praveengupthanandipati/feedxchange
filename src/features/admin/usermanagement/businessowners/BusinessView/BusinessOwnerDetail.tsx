@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { isNotFoundError } from "../../../../../core/api/isNotFoundError";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeftIcon,
@@ -31,6 +32,7 @@ import "./BusinessOwnerDetail.scss";
 import Can from "../../../../../core/auth/Can";
 import { usePermission } from "../../../../../core/auth/AuthContext";
 import ProfilePreferencesPanel from "../../../notification-preferences/ProfilePreferencesPanel";
+import { useBusinessScope } from "../useBusinessScope";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: UserIcon },
@@ -52,14 +54,21 @@ const BusinessOwnerDetail = () => {
   const [shareProfileOpen, setShareProfileOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
 
+  // A business user may open only their own business and the ones linked under it; any other id is "not found" (and never loaded).
+  const scope = useBusinessScope();
+  const outOfScope = scope.limited && !scope.loading && !scope.allows(Number(id));
+
   const {
     data: rawProfile,
     isFetching,
     isError,
     error: loadError,
-  } = useGetBusinessProfileByIdQuery(id ?? "", { skip: !id });
+  } = useGetBusinessProfileByIdQuery(id ?? "", { skip: !id || scope.loading || outOfScope });
+  // The full-page loader is for a first load or another business only: a background refresh (e.g. after linking a business)
+  // keeps the page and its open tab.
+  const showLoader = scope.loading || (isFetching && String(rawProfile?.profileId ?? "") !== id);
   // A real 404 means there is no such business owner; any other failure is a load error.
-  const loadFailed = isError && !(loadError && "status" in loadError && loadError.status === 404);
+  const loadFailed = isError && !isNotFoundError(loadError);
 
   const details = rawProfile?.businessProfileDetails;
   const businessLineId = details ? String(details.businessLineId) : "";
@@ -121,7 +130,7 @@ const BusinessOwnerDetail = () => {
     openShare(channel, people, text, `Business profile - ${profile.businessLegalName}`);
   };
 
-  if (isFetching) {
+  if (showLoader) {
     return (
       <div className="business-owner-detail">
         <Link to="/admin/business-owners" className="business-owner-detail__back">
@@ -134,7 +143,7 @@ const BusinessOwnerDetail = () => {
     );
   }
 
-  if (isError || !profile) {
+  if (outOfScope || isError || !profile) {
     return (
       <div className="business-owner-detail">
         <Link to="/admin/business-owners" className="business-owner-detail__back">

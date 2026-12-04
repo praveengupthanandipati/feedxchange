@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { amountInWords } from "../../../../shared/utils/amountInWords";
+import { usePermission } from "../../../../core/auth/AuthContext";
 import { DATE_PRESETS, presetRange } from "../dateRanges";
 import { useProfileCities, withCity } from "../../../../shared/hooks/useProfileCities";
 import {
@@ -111,6 +112,8 @@ const ALL = "__all";
 const Paymentadvice = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) => {
   const isView = pageMode === "view";
   const navigate = useNavigate();
+  // Allocate / Edit / Delete / Convert need the keys the API checks; a view-only role (e.g. Business Admin) only reads.
+  const canManage = usePermission("payment-advice", "ADD_PAYMENT_ADVICE.manage", "VIEW_PAYMENT_ADVICES.manage");
   // "Allocate" on View Payment Advices opens this page with the receipt's seller and buyer already chosen
   const [searchParams] = useSearchParams();
   const [sellerId, setSellerId] = useState(() => (pageMode === "add" ? (searchParams.get("seller") ?? "") : ""));
@@ -152,11 +155,11 @@ const Paymentadvice = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) =>
   const [viewSearch, setViewSearch] = useState("");
   const [viewKind, setViewKind] = useState<"all" | "Regular" | "Advance">("all");
   const [viewMode, setViewMode] = useState<"all" | "Online" | "Cheque" | "Cash" | "None">("all");
-  // the date filter comes first; seller and buyer are optional filters; by default only receipts with money left to allocate
+  // the date filter comes first; seller and buyer are optional filters; every receipt is listed by default (a fully allocated one is not hidden)
   const [datePreset, setDatePreset] = useState("");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
-  const [allocFilter, setAllocFilter] = useState<"all" | "allocated" | "unallocated" | "refunded">("unallocated");
+  const [allocFilter, setAllocFilter] = useState<"all" | "allocated" | "unallocated" | "refunded">("all");
   const dateRange = datePreset === "custom" ? { from: customFrom || undefined, to: customTo || undefined } : presetRange(datePreset);
 
   // ---- data from the API
@@ -649,7 +652,7 @@ const Paymentadvice = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) =>
                 <td style={num}>{m.convertedAmount > 0 ? money(m.convertedAmount) : "–"}</td>
                 <td style={{ ...num, fontWeight: 600 }}>{money(m.unallocatedAmount)}</td>
                 <td style={cell}>
-                  {m.kind === "Advance" && (
+                  {canManage && m.kind === "Advance" && (
                     <button
                       type="button"
                       className="payment-advice-table__icon-btn payment-advice-table__icon-btn--convert"
@@ -839,7 +842,7 @@ const Paymentadvice = ({ mode: pageMode = "add" }: { mode?: "add" | "view" }) =>
         </div>
       }
       exportName="Payment Advices"
-      columns={viewColumns}
+      columns={canManage ? viewColumns : viewColumns.filter((column) => column.key !== "actions")}
       data={viewTableRows}
       rowKey={viewKey}
       expandedRowKeys={openPayments}

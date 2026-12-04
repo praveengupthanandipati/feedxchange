@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
+import { addDriverSafely, DriverProblem, lookUpDriverWith } from "../../../transporters/drivers/addDriverSafely";
 import { createPortal } from "react-dom";
 import { CircleCheckBigIcon, PenLineIcon, PlusIcon, SaveIcon, Trash2Icon, TruckIcon, XIcon } from "../../../../../shared/components/icon";
 import SearchableSelect from "../../../../../shared/components/dropdown/SearchableSelect";
@@ -305,14 +306,24 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
           driverIds.push(ref.id);
           continue;
         }
-        await addDriver({ driverName: ref.name, mobileNumber: ref.phone, actionPerformedBy: Number(getUserId()) || 0 }).unwrap();
-        const created = await fetchDriverByMobile(ref.phone).unwrap();
-        if (!created?.driverId) throw new Error(`Driver ${ref.name} was added but could not be found.`);
+        // Adds the driver and reads it back; a number that already belongs to a driver is reused, or reported when that
+        // driver is not active, instead of failing with "Driver not found.".
+        const created = await addDriverSafely({
+          payload: { driverName: ref.name, mobileNumber: ref.phone, actionPerformedBy: Number(getUserId()) || 0 },
+          add: (payload) => addDriver(payload).unwrap(),
+          lookUp: lookUpDriverWith(fetchDriverByMobile),
+        });
         driverIds.push(created.driverId);
         addedDriver = true;
       }
     } catch (err) {
-      setSubmitError(getErrorMessage(err, "The new driver could not be added. Please try again."));
+      setSubmitError(
+        err instanceof DriverProblem
+          ? err.message
+          : err instanceof Error && /same driver/i.test(err.message)
+            ? err.message
+            : getErrorMessage(err, "The new driver could not be added. Please try again."),
+      );
       if (truckIds.some((id, i) => !knownTruck(rows[i].truck) && id) || addedDriver) void refreshLookups();
       return;
     }

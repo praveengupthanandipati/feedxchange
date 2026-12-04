@@ -78,7 +78,12 @@ const AsideMenuItem = ({ item, collapsed, isOpen, onToggle, onRouteActive, onRou
   }, [location.pathname]);
 
   const handleToggle = () => {
-    if (collapsed) return; // collapsed rail relies on the hover flyout instead
+    // In the collapsed rail the click also opens the sidebar (Aside): open this group with it.
+    if (collapsed) {
+      if (!expanded) onToggle(item.id);
+      setFlyoutOpen(false);
+      return;
+    }
     onToggle(item.id);
   };
 

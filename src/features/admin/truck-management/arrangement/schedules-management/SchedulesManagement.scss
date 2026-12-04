@@ -571,10 +571,7 @@ $left: v.$color-gray-200;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: v.$spacing-3;
-
-    @include m.respond-to(xl) {
-      flex-wrap: nowrap;
-    }
+    // wraps at every width: on one line the Response pills squeezed the dropdowns so their values were cut off
   }
 
   &__filter {

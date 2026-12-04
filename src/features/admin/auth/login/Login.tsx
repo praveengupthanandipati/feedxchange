@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SubmitEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRightIcon, EyeIcon, EyeOffIcon, LockIcon, MailIcon } from "../../../../shared/components/icon";
 import logo from "../../../../shared/assets/img/logo.png";
 import { useLoginMutation } from "../../../../core/store/authApi";
 import { useAuth } from "../../../../core/auth/AuthContext";
-import { clearSession, saveTokens, savePermissionKeys } from "../../../../core/auth/session";
+import { clearSession, getRoleKey, saveTokens, savePermissionKeys } from "../../../../core/auth/session";
 import { sitePaths } from "../../../website/routes/paths";
 import { homePathForRole } from "../../../../core/routes/adminPaths";
 import ResetPassword from "./ResetPassword";
@@ -17,17 +17,27 @@ const FEATURES = [
   "Insights across every location",
 ];
 
+/** Where to go after signing in: the admin page that was asked for (never the login page itself, never another site). */
+function returnPathFrom(state: unknown): string | null {
+  const from = state && typeof state === "object" && "from" in state ? (state as { from?: unknown }).from : null;
+  if (typeof from !== "string" || !from.startsWith("/admin/") || from.startsWith("/admin/login")) return null;
+  return from;
+}
+
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   // "Forgot password? Reset Now" swaps the sign-in card for the reset steps.
   const [resetting, setResetting] = useState(false);
   const [login, { isLoading }] = useLoginMutation();
-  const { reload } = useAuth();
+  const { reload, isAuthenticated } = useAuth();
+  // Set at once on submit (the button is only disabled after the next render), so fast repeated clicks or Enter
+  // presses send one login request, not several.
+  const submitting = useRef(false);
 
   const persistSession = (data: {
     token?: string;
@@ -43,7 +53,7 @@ const Login = () => {
     const token = data?.token || data?.accessToken || data?.result?.token || "";
     const user = data?.user || {};
 
-    localStorage.setItem("authUser", JSON.stringify({ email, token }));
+    localStorage.setItem("authUser", JSON.stringify({ email: email.trim(), token }));
     // Refresh token + expiry: the app renews the access token silently before it expires (see api/tokenRefresh.ts).
     saveTokens({ token, refreshToken: data?.refreshToken, accessTokenExpiresAt: data?.accessTokenExpiresAt });
 
@@ -51,6 +61,7 @@ const Login = () => {
       // Only what the app reads back (core/auth/session.ts); the rest of the profile stays out of storage, where any script
       // on the page could read it. Copies an older version saved are removed.
       localStorage.setItem("userId", String(user?.id ?? ""));
+      localStorage.setItem("profileId", String(user?.profileId ?? ""));
       localStorage.setItem("firstName", String(user?.firstName ?? ""));
       localStorage.setItem("lastName", String(user?.lastName ?? ""));
       localStorage.setItem("email", String(user?.email ?? ""));
@@ -68,16 +79,20 @@ const Login = () => {
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting.current) return;
     setError("");
 
-    if (!email || !password) {
+    // Spaces copied in with the email are not part of it.
+    const username = email.trim();
+    if (!username || !password) {
       setError("Email and password are required.");
       return;
     }
 
+    submitting.current = true;
     try {
       const data = await login({
-        username: email,
+        username,
         password,
         authenticationType: 0,
         phoneNumber: "",
@@ -87,7 +102,7 @@ const Login = () => {
 
       persistSession(data);
       reload();
-      navigate(homePathForRole(data?.roleKey));
+      navigate(returnPathFrom(location.state) ?? homePathForRole(data?.roleKey), { replace: true });
     } catch (err) {
       // No answer (offline, timeout) or a server fault is not a wrong password: say so instead.
       const status = err && typeof err === "object" && "status" in err ? (err as { status: unknown }).status : undefined;
@@ -100,8 +115,15 @@ const Login = () => {
           ? (err as { data?: { message?: string } }).data?.message
           : undefined;
       setError(message || "Invalid username or password.");
+    } finally {
+      submitting.current = false;
     }
   };
+
+  // Already signed in (e.g. the login page bookmarked, or Back after signing in): straight into the app.
+  if (isAuthenticated && !resetting) {
+    return <Navigate to={returnPathFrom(location.state) ?? homePathForRole(getRoleKey())} replace />;
+  }
 
   return (
     <div className="login">
@@ -179,15 +201,6 @@ const Login = () => {
               {showPassword ? <EyeOffIcon aria-hidden /> : <EyeIcon aria-hidden />}
             </button>
           </div>
-
-          <label className="login__remember">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-            />
-            Remember me
-          </label>
 
           <p className="login__switch login__switch--before">
             Forgot password?{" "}
