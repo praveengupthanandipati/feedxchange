@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 // Shapes of the /api/BusinessDashboard endpoints (feedXchange -> Business Dashboard). The server works out every figure;
 // the screen only formats, filters and sorts them. Needs the BUSINESS_DASHBOARD permission.
@@ -218,15 +217,18 @@ const toQuery = ({ profileId, fromDate, toDate }: BusinessDashboardArgs) => {
   return text ? `?${text}` : "";
 };
 
-export const businessDashboardApi = createApi({
-  reducerPath: "businessDashboardApi",
-  baseQuery: apiBaseQuery,
-  // figures change as trucks move: refetch when the screen is opened again after a while
-  keepUnusedDataFor: 60,
+// figures change as trucks move: refetch when the screen is opened again after a while
+const KEEP_UNUSED_SECONDS = 60;
+
+export const businessDashboardApi = api.injectEndpoints({
   endpoints: (builder) => ({
-    getDashboardProfiles: builder.query<DashboardProfileOption[], void>({ query: () => "/api/BusinessDashboard/GetProfiles" }),
+    getDashboardProfiles: builder.query<DashboardProfileOption[], void>({
+      query: () => "/api/BusinessDashboard/GetProfiles",
+      keepUnusedDataFor: KEEP_UNUSED_SECONDS,
+    }),
     getBusinessDashboard: builder.query<BusinessDashboard, BusinessDashboardArgs>({
       query: (args) => `/api/BusinessDashboard/GetDashboard${toQuery(args)}`,
+      keepUnusedDataFor: KEEP_UNUSED_SECONDS,
     }),
   }),
 });

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { compareProducts } from "../../shared/utils/productOrder";
 
 export interface ProductPriceHistoryEntry {
@@ -165,10 +164,7 @@ function unwrapObject<T>(payload: unknown): T | null {
   return (payload as T) ?? null;
 }
 
-export const productsApi = createApi({
-  reducerPath: "productsApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Product"],
+export const productsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getProducts: builder.query<Product[], void>({
       query: () => "/api/Product/GetAllActiveProducts",

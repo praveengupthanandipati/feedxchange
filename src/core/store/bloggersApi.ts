@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 /** A blog post (the API calls them "bloggers"). */
 export interface Blogger {
@@ -27,10 +26,7 @@ function unwrapArray<T>(payload: unknown): T[] {
   return [];
 }
 
-export const bloggersApi = createApi({
-  reducerPath: "bloggersApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Blogger"],
+export const bloggersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     // Public (no login): the website's Blogs page. Includes inactive posts, so callers filter on isActive.
     getAllBloggers: builder.query<Blogger[], void>({

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 /** Body of AddRegistrationDetails: the website's "Join with us" signup. Line, type and sub type are sent as names. */
 export interface AddRegistrationDetailsPayload {
@@ -67,10 +66,7 @@ function unwrapArray<T>(payload: unknown): T[] {
   return [];
 }
 
-export const registrationDetailsApi = createApi({
-  reducerPath: "registrationDetailsApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["RegistrationDetails"],
+export const registrationDetailsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     // Admin: every website sign-up, for the Registration Details screen.
     getAllRegistrationDetails: builder.query<RegistrationDetail[], void>({

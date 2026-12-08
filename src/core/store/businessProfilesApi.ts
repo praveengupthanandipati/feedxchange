@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import type {
   ProfileAddressDetail,
   ProfileContactDetail,
@@ -388,10 +387,7 @@ export interface LinkChildBusinessRequest {
   childProfileIds: number[];
 }
 
-export const businessProfilesApi = createApi({
-  reducerPath: "businessProfilesApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["BusinessProfile", "ChildBusiness"],
+export const businessProfilesApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getBusinessProfileSummary: builder.query<BusinessOwner[], void>({
       query: () => "/api/BusinessProfiles/GetBusinessProfileSummary",

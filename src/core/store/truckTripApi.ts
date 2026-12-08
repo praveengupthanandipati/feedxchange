@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { unwrapArray, unwrapObject } from "./userProfilesCommonApi";
 
 export interface TruckTrip {
@@ -71,10 +70,7 @@ export interface CompleteTripPayload {
   actionPerformedBy: number;
 }
 
-export const truckTripApi = createApi({
-  reducerPath: "truckTripApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["TruckTrip"],
+export const truckTripApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAllTrips: builder.query<TruckTrip[], void>({
       query: () => "/api/TruckTrips/GetAllTrips",

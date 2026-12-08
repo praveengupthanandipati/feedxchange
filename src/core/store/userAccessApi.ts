@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 // Shapes of the /api/UserAccess endpoints: a parent's per-user menu overrides (UserMenuItems) on top of the user's role.
 
@@ -54,10 +53,7 @@ export interface SaveUserAccessPayload {
   overrides: { key: string; action: string; allow: boolean }[];
 }
 
-export const userAccessApi = createApi({
-  reducerPath: "userAccessApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["UserAccess"],
+export const userAccessApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getManageableUsers: builder.query<ManageableUser[], void>({
       query: () => "/api/UserAccess/GetManageableUsers",

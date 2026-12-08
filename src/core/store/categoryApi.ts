@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 export interface Category {
   id: string;
@@ -85,12 +84,9 @@ function transformCategories(payload: unknown): Category[] {
   return (payload as CategoryApiResponse[]).map(transformCategory);
 }
 
-export const categoryApi = createApi({
-  reducerPath: "categoryApi",
+export const categoryApi = api.injectEndpoints({
 
-  baseQuery: apiBaseQuery,
 
-  tagTypes: ["Category"],
 
   endpoints: (builder) => ({
     // ===========================

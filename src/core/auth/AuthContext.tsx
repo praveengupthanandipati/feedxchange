@@ -88,6 +88,11 @@ const clearCachedMenu = () => {
 };
 const MENU_RETRY_DELAYS_MS = [2000, 5000];
 
+/** Where a deliberate logout ends up: the public website. */
+const POST_LOGOUT_PATH = "/";
+/** How long logout waits for the desktop-push unsubscribe before reloading the page anyway. */
+const LOGOUT_RELOAD_MAX_WAIT_MS = 2000;
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<AuthState>(readState);
   const [menu, setMenu] = useState<AccessMenu | null>(() => readCachedMenu(getUserId()));
@@ -102,14 +107,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(() => {
     // This browser must stop receiving the signed-out user's desktop notifications. Start it first: it needs the token to tell the server.
-    void unsubscribeWebPush();
-    revokeSessionOnServer(); // reads the refresh token, so it must run before the session is cleared
+    const pushUnsubscribed = unsubscribeWebPush();
+    revokeSessionOnServer(); // reads the refresh token, so it must run before the session is cleared (keepalive: survives the reload below)
     clearSession();
     resetApiCaches(); // the next user must not see this user's cached data
     clearCachedMenu();
     setMenu(null);
-    setPostLogoutPath("/"); // signing out on purpose leads back to the public website
+    setPostLogoutPath(POST_LOGOUT_PATH); // signing out on purpose leads back to the public website
     setState(readState());
+
+    // Then a full page load of the website: everything the app held in memory for this user (every cache, context and
+    // in-flight request) is thrown away, and the browser's DevTools Network log of the session is cleared too.
+    // It waits for the push unsubscribe (a reload would cancel it), but never longer than LOGOUT_RELOAD_MAX_WAIT_MS.
+    const maxWait = new Promise<void>((resolve) => window.setTimeout(resolve, LOGOUT_RELOAD_MAX_WAIT_MS));
+    void Promise.race([pushUnsubscribed, maxWait]).finally(() => window.location.replace(POST_LOGOUT_PATH));
   }, []);
 
   // A silent token refresh (any tab) may bring changed permissions: pick them up.

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import type { ChannelCode } from "./notificationsApi";
 
 // Shapes of the /api/NotificationPreferences endpoints: who is told about which event, on which channel, and the automatic send that uses them.
@@ -163,10 +162,7 @@ export interface DispatchNotificationResult {
 
 const base = "/api/NotificationPreferences";
 
-export const notificationPreferencesApi = createApi({
-  reducerPath: "notificationPreferencesApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["ProfilePrefs", "UserPrefs", "Audit"],
+export const notificationPreferencesApi = api.injectEndpoints({
   endpoints: (builder) => ({
     findPreferenceProfiles: builder.query<PreferenceProfileLookup[], string>({
       query: (search) => `${base}/profiles?search=${encodeURIComponent(search)}`,

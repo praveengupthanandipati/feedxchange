@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import type { DashboardAddress, DashboardContact, DashboardProfileOption } from "./businessDashboardApi";
 
 // Shapes of the /api/TransporterDashboard endpoints (feedXchange -> Transporter Dashboard). The server works out every figure;
@@ -214,15 +213,18 @@ const toQuery = ({ profileId, fromDate, toDate }: TransporterDashboardArgs) => {
   return text ? `?${text}` : "";
 };
 
-export const transporterDashboardApi = createApi({
-  reducerPath: "transporterDashboardApi",
-  baseQuery: apiBaseQuery,
-  // figures change as trucks move: refetch when the screen is opened again after a while
-  keepUnusedDataFor: 60,
+// figures change as trucks move: refetch when the screen is opened again after a while
+const KEEP_UNUSED_SECONDS = 60;
+
+export const transporterDashboardApi = api.injectEndpoints({
   endpoints: (builder) => ({
-    getTransporterDashboardProfiles: builder.query<DashboardProfileOption[], void>({ query: () => "/api/TransporterDashboard/GetProfiles" }),
+    getTransporterDashboardProfiles: builder.query<DashboardProfileOption[], void>({
+      query: () => "/api/TransporterDashboard/GetProfiles",
+      keepUnusedDataFor: KEEP_UNUSED_SECONDS,
+    }),
     getTransporterDashboard: builder.query<TransporterDashboard, TransporterDashboardArgs>({
       query: (args) => `/api/TransporterDashboard/GetDashboard${toQuery(args)}`,
+      keepUnusedDataFor: KEEP_UNUSED_SECONDS,
     }),
   }),
 });

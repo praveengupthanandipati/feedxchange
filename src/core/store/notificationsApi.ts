@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 // Shapes of the /api/Notifications endpoints. The server looks up recipient addresses, resolves templates and renders the message;
 // the screens only choose recipients, channels and templates.
@@ -288,10 +287,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : "";
 };
 
-export const notificationsApi = createApi({
-  reducerPath: "notificationsApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Inbox", "UnreadCount", "History"],
+export const notificationsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getNotificationChannels: builder.query<NotificationChannel[], void>({ query: () => "/api/Notifications/channels" }),
     getNotificationEvents: builder.query<NotificationEvent[], void>({ query: () => "/api/Notifications/events" }),

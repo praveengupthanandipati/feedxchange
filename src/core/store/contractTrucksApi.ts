@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { unwrapArray } from "./userProfilesCommonApi";
 import { apiFetch } from "../api/tokenRefresh";
 import { getErrorMessage } from "../api/getErrorMessage";
@@ -509,12 +508,9 @@ export function describeBusyTruck(busy: BusyTruck): string {
   return `${busy.truckNumber ?? "This truck"} is already on another trip (${trip}). It can be assigned again once that trip is marked Loaded or Cancelled.`;
 }
 
-export const contractTrucksApi = createApi({
-  reducerPath: "contractTrucksApi",
+export const contractTrucksApi = api.injectEndpoints({
 
-  baseQuery: apiBaseQuery,
 
-  tagTypes: ["ContractTruck", "TruckInvoice"],
 
   endpoints: (builder) => ({
     addContractTrucks: builder.mutation<AddedTrucksResult, AddContractTruckPayload>({

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { sellerInvoiceApi } from "./sellerInvoiceApi";
 
 // Shapes of the /api/PaymentAdvice endpoints: receipts (payments and advances), the uncleared invoices of a seller and buyer, and the allocation.
@@ -258,10 +257,7 @@ interface PairArgs {
   buyerId: number;
 }
 
-export const paymentAdviceApi = createApi({
-  reducerPath: "paymentAdviceApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Receipts", "InvoicesToClear", "Refunds", "Conversions"],
+export const paymentAdviceApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getPaymentSellers: builder.query<PaymentParty[], void>({ query: () => "/api/PaymentAdvice/GetSellers" }),
     getPaymentBuyers: builder.query<PaymentParty[], number | undefined>({

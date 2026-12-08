@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 export interface Banner {
   id: number;
@@ -70,10 +69,7 @@ function unwrapArray<T>(payload: unknown): T[] {
   return [];
 }
 
-export const bannersApi = createApi({
-  reducerPath: "bannersApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Banner"],
+export const bannersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getBanners: builder.query<Banner[], void>({
       query: () => "/api/Banners/GetAllBanners",

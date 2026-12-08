@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useDispatch } from "react-redux";
+import { useAppDispatch } from "../../core/store/hooks";
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import type { HubConnection } from "@microsoft/signalr";
 import { API_URL } from "../../core/api/api";
@@ -35,7 +35,7 @@ const TOAST_MS = 6000;
  */
 export const NotificationProvider = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated, userId } = useAuth();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const [connected, setConnected] = useState(false);
   const [toasts, setToasts] = useState<LiveToast[]>([]);
   const nextId = useRef(1);

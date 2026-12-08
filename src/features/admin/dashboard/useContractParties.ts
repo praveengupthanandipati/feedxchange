@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useAppDispatch } from "../../../core/store/hooks";
 import { contractsApi, type PendingContractApiResponse } from "../../../core/store/contractsApi";
-import type { AppDispatch } from "../../../core/store/store";
 import { periodRanges, type PeriodKey } from "./homeDashboard.utils";
 
 type Parties = { sellerId: number | null; buyerId: number | null };
@@ -16,7 +15,7 @@ const BATCH = 6;
  * caches them). Returns the list with the ids filled in; until they arrive the count uses the buyer / seller names.
  */
 export function useContractParties(contracts: PendingContractApiResponse[] | undefined, period: PeriodKey, now: number) {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useAppDispatch();
   const [parties, setParties] = useState<Record<string, Parties>>({});
 
   const missing = useMemo(() => {

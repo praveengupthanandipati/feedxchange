@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import type { ContractNotificationPlan } from "./notificationsApi";
 import { unwrapArray, unwrapObject } from "./userProfilesCommonApi";
 
@@ -846,12 +845,9 @@ export interface GetAllContractsForTransporterParams {
   SearchText?: string;
 }
 
-export const contractsApi = createApi({
-  reducerPath: "contractsApi",
+export const contractsApi = api.injectEndpoints({
 
-  baseQuery: apiBaseQuery,
 
-  tagTypes: ["Contract", "PendingContracts"],
 
   endpoints: (builder) => ({
     /* =========================

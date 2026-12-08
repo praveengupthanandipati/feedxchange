@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useAppDispatch } from "../../../core/store/hooks";
 import { sellerInvoiceApi, type Invoice } from "../../../core/store/sellerInvoiceApi";
-import type { AppDispatch } from "../../../core/store/store";
 
 const PAGE_SIZE = 500;
 /** Safety stop: at most this many pages (10,000 invoices). */
@@ -12,7 +11,7 @@ const MAX_PAGES = 20;
  * Returns null while loading; an empty list if the invoices can't be read (e.g. no permission for them).
  */
 export function useAllInvoices(): { invoices: Invoice[] | null; failed: boolean } {
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useAppDispatch();
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
   const [failed, setFailed] = useState(false);
 

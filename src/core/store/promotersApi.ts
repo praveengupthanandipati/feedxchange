@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import {
   unwrapArray,
   unwrapObject,
@@ -166,10 +165,7 @@ export interface PromoterProfileDetail {
   products?: { productId: number; productName: string | null }[];
 }
 
-export const promotersApi = createApi({
-  reducerPath: "promotersApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["PromoterProfile"],
+export const promotersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getPromoterProfileSummary: builder.query<Promoter[], void>({
       query: () => "/api/PromoterProfile/GetPromoterProfilesSummary",

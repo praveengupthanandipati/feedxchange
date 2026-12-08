@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { unwrapArray, unwrapObject } from "./userProfilesCommonApi";
 
 export interface Driver {
@@ -55,10 +54,7 @@ export interface DeleteDriverPayload {
   actionPerformedBy: number;
 }
 
-export const driversApi = createApi({
-  reducerPath: "driversApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Driver"],
+export const driversApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getAllActiveDrivers: builder.query<Driver[], void>({
       query: () => "/api/Drivers/GetAllActiveDrivers",
