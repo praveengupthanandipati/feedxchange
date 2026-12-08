@@ -1,4 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
+import { api } from "./api";
 import { apiBaseQuery } from "../api/baseQuery";
 
 
@@ -240,10 +240,7 @@ export function useDocumentFileFieldsResolver() {
   };
 }
 
-export const userProfilesCommonApi = createApi({
-  reducerPath: "userProfilesCommonApi",
-  baseQuery: profilesBaseQuery(),
-  tagTypes: ["UserProfile"],
+export const userProfilesCommonApi = api.injectEndpoints({
   endpoints: (builder) => ({
     /** The distinct group names already used by any profile (for the Group field's suggestions). */
     getProfileGroupNames: builder.query<string[], void>({

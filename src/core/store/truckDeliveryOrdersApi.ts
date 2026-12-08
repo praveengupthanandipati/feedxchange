@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 // Shapes of the /api/TruckDeliveryOrders endpoints (Re-assign Truck screen): the seller's contracts with trucks that have no Delivery Order (DO) yet,
 // and entering the DO against a truck. The DO is copied to every leg of the truck's re-assignment chain by the server.
@@ -85,10 +84,7 @@ export interface DoEntered {
   notifiedTransporters: number;
 }
 
-export const truckDeliveryOrdersApi = createApi({
-  reducerPath: "truckDeliveryOrdersApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["DoContracts"],
+export const truckDeliveryOrdersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getDoContracts: builder.query<DoContract[], { issued: boolean; profileId?: number | null }>({
       query: ({ issued, profileId }) =>

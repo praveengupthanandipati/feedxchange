@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import {
   unwrapArray,
   unwrapObject,
@@ -145,10 +144,7 @@ export interface TransporterProfileDetail {
   documents: ProfileDocumentDetail[];
 }
 
-export const transportersApi = createApi({
-  reducerPath: "transportersApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["TransporterProfile"],
+export const transportersApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getTransporterProfileSummary: builder.query<Transporter[], void>({
       query: () => "/api/TransporterProfiles/GetAllTransporterProfilesSummary",

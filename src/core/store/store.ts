@@ -1,98 +1,53 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { businessProfilesApi } from "./businessProfilesApi";
-import { transportersApi } from "./transportersApi";
-import { promotersApi } from "./promotersApi";
-import {categoryApi} from "./categoryApi";
-import {contractsApi} from "./contractsApi";
-import { contractTrucksApi } from "./contractTrucksApi";
-import {productsApi} from "./productsApi";
-import { userProfilesCommonApi } from "./userProfilesCommonApi";
+import { setupListeners } from "@reduxjs/toolkit/query";
+import { api } from "./api";
 import { authApi } from "./authApi";
-import { trucksApi } from "./trucksApi";
-import { driversApi } from "./driversApi";
-import { truckTripApi } from "./truckTripApi";
-import { driverTruckMappingApi } from "./driverTruckMappingApi";
-import { roleAccessApi } from "./roleAccessApi";
-import { userAccessApi } from "./userAccessApi";
-import { sellerInvoiceApi } from "./sellerInvoiceApi";
-import { paymentAdviceApi } from "./paymentAdviceApi";
-import { notificationsApi } from "./notificationsApi";
-import { notificationTemplatesApi } from "./notificationTemplatesApi";
-import { notificationPreferencesApi } from "./notificationPreferencesApi";
-import { bannersApi } from "./bannersApi";
-import { registrationDetailsApi } from "./registrationDetailsApi";
-import { bloggersApi } from "./bloggersApi";
-import { businessDashboardApi } from "./businessDashboardApi";
-import { transporterDashboardApi } from "./transporterDashboardApi";
-import { truckDeliveryOrdersApi } from "./truckDeliveryOrdersApi";
+
+// Every file below adds its endpoints to `api` (api.injectEndpoints) when it is imported. They are all imported here so every
+// endpoint is registered from the start, whichever screen opens first (as when each file had its own createApi in this store).
+import "./businessProfilesApi";
+import "./transportersApi";
+import "./promotersApi";
+import "./categoryApi";
+import "./contractsApi";
+import "./contractTrucksApi";
+import "./productsApi";
+import "./userProfilesCommonApi";
+import "./trucksApi";
+import "./driversApi";
+import "./truckTripApi";
+import "./driverTruckMappingApi";
+import "./roleAccessApi";
+import "./userAccessApi";
+import "./sellerInvoiceApi";
+import "./paymentAdviceApi";
+import "./notificationsApi";
+import "./notificationTemplatesApi";
+import "./notificationPreferencesApi";
+import "./bannersApi";
+import "./registrationDetailsApi";
+import "./bloggersApi";
+import "./businessDashboardApi";
+import "./transporterDashboardApi";
+import "./truckDeliveryOrdersApi";
 
 export const store = configureStore({
   reducer: {
-    [businessProfilesApi.reducerPath]: businessProfilesApi.reducer,
-    [transportersApi.reducerPath]: transportersApi.reducer,
-    [promotersApi.reducerPath]: promotersApi.reducer,
-    [categoryApi.reducerPath]: categoryApi.reducer,
-    [productsApi.reducerPath]: productsApi.reducer,
-    [userProfilesCommonApi.reducerPath]: userProfilesCommonApi.reducer,
+    // every authenticated endpoint (one cache, one set of tags)
+    [api.reducerPath]: api.reducer,
+    // sign-in / password reset: no token, no refresh handling (see authApi.ts)
     [authApi.reducerPath]: authApi.reducer,
-    [contractsApi.reducerPath]: contractsApi.reducer,
-    [contractTrucksApi.reducerPath]: contractTrucksApi.reducer,
-    [trucksApi.reducerPath]: trucksApi.reducer,
-    [driversApi.reducerPath]: driversApi.reducer,
-    [truckTripApi.reducerPath]: truckTripApi.reducer,
-    [driverTruckMappingApi.reducerPath]: driverTruckMappingApi.reducer,
-    [roleAccessApi.reducerPath]: roleAccessApi.reducer,
-    [userAccessApi.reducerPath]: userAccessApi.reducer,
-    [sellerInvoiceApi.reducerPath]: sellerInvoiceApi.reducer,
-    [paymentAdviceApi.reducerPath]: paymentAdviceApi.reducer,
-    [notificationsApi.reducerPath]: notificationsApi.reducer,
-    [notificationTemplatesApi.reducerPath]: notificationTemplatesApi.reducer,
-    [notificationPreferencesApi.reducerPath]: notificationPreferencesApi.reducer,
-    [bannersApi.reducerPath]: bannersApi.reducer,
-    [registrationDetailsApi.reducerPath]: registrationDetailsApi.reducer,
-    [bloggersApi.reducerPath]: bloggersApi.reducer,
-    [businessDashboardApi.reducerPath]: businessDashboardApi.reducer,
-    [transporterDashboardApi.reducerPath]: transporterDashboardApi.reducer,
-    [truckDeliveryOrdersApi.reducerPath]: truckDeliveryOrdersApi.reducer,
   },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(
-      businessProfilesApi.middleware,
-      transportersApi.middleware,
-      promotersApi.middleware,
-      userProfilesCommonApi.middleware,
-      authApi.middleware,
-      categoryApi.middleware,
-      productsApi.middleware,
-      contractsApi.middleware,
-      contractTrucksApi.middleware,
-      trucksApi.middleware,
-      driversApi.middleware,
-      truckTripApi.middleware,
-      driverTruckMappingApi.middleware,
-      roleAccessApi.middleware,
-      userAccessApi.middleware,
-      sellerInvoiceApi.middleware,
-      paymentAdviceApi.middleware,
-      notificationsApi.middleware,
-      notificationTemplatesApi.middleware,
-      notificationPreferencesApi.middleware,
-      bannersApi.middleware,
-      registrationDetailsApi.middleware,
-      bloggersApi.middleware,
-      businessDashboardApi.middleware,
-      transporterDashboardApi.middleware,
-      truckDeliveryOrdersApi.middleware,
-    ),
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware, authApi.middleware),
+  // Redux DevTools only while developing: in production it would let anyone with the extension read the cached data.
+  devTools: import.meta.env.DEV,
 });
 
-/** Every API slice in the store, so their caches can be dropped together. */
-const apiSlices = [
-  businessProfilesApi, transportersApi, promotersApi, categoryApi, productsApi, userProfilesCommonApi, authApi, contractsApi,
-  contractTrucksApi, trucksApi, driversApi, truckTripApi, driverTruckMappingApi, roleAccessApi, userAccessApi, sellerInvoiceApi,
-  paymentAdviceApi, notificationsApi, notificationTemplatesApi, notificationPreferencesApi, bannersApi, registrationDetailsApi,
-  bloggersApi, businessDashboardApi, transporterDashboardApi, truckDeliveryOrdersApi,
-];
+// Lets endpoints opt in to refetchOnFocus / refetchOnReconnect (none does yet, so nothing changes until one does).
+setupListeners(store.dispatch);
+
+/** Every API in the store, so their caches can be dropped together. */
+const apiSlices = [api, authApi];
 
 /**
  * Forgets every cached API answer. Called when the user signs out and whenever a different user signs in: the server
@@ -100,7 +55,7 @@ const apiSlices = [
  * one user (e.g. Super Admin's list of every business) must never be shown to the next.
  */
 export const resetApiCaches = () => {
-  apiSlices.forEach((api) => store.dispatch(api.util.resetApiState()));
+  apiSlices.forEach((slice) => store.dispatch(slice.util.resetApiState()));
 };
 
 export type RootState = ReturnType<typeof store.getState>;

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import type { ChannelCode } from "./notificationsApi";
 
 // Shapes of the /api/NotificationTemplates endpoints (template administration).
@@ -100,10 +99,7 @@ const qs = (q: TemplateQuery) => {
   return s ? `?${s}` : "";
 };
 
-export const notificationTemplatesApi = createApi({
-  reducerPath: "notificationTemplatesApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Templates", "Template"],
+export const notificationTemplatesApi = api.injectEndpoints({
   endpoints: (builder) => ({
     listTemplates: builder.query<TemplateAdminItem[], TemplateQuery>({
       query: (q) => `/api/NotificationTemplates${qs(q)}`,

@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 
 // Shapes of GET /api/RolePermissions/GetRoleAccessTree and POST /api/RolePermissions/SaveRoleAccess.
 
@@ -56,10 +55,7 @@ export interface SaveRoleAccessPayload {
   otherPermissionIds: number[];
 }
 
-export const roleAccessApi = createApi({
-  reducerPath: "roleAccessApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["RoleAccess"],
+export const roleAccessApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getRoles: builder.query<RoleListItem[], void>({
       // only the roles below the signed-in user's own: a parent controls its child roles, nobody else's

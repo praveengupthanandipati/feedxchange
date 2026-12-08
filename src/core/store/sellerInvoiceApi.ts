@@ -1,5 +1,4 @@
-import { createApi } from "@reduxjs/toolkit/query/react";
-import { apiBaseQuery } from "../api/baseQuery";
+import { api } from "./api";
 import { getErrorMessage } from "../api/getErrorMessage";
 
 // Shapes of the /api/SellerInvoices endpoints. The server calculates amount, GST, total and the financial year; the screens only show them.
@@ -283,10 +282,7 @@ export interface UpdateInvoicePayload {
   deductions: DeductionInput[];
 }
 
-export const sellerInvoiceApi = createApi({
-  reducerPath: "sellerInvoiceApi",
-  baseQuery: apiBaseQuery,
-  tagTypes: ["Invoices", "Contracts"],
+export const sellerInvoiceApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getInvoiceSellers: builder.query<InvoiceParty[], void>({ query: () => "/api/SellerInvoices/GetSellers", providesTags: ["Contracts"] }),
     getInvoiceBuyers: builder.query<InvoiceParty[], void>({ query: () => "/api/SellerInvoices/GetBuyers", providesTags: ["Contracts"] }),
