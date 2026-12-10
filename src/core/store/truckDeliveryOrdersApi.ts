@@ -21,6 +21,14 @@ export interface DoTruck {
   isReassigned: boolean;
   /** How many contracts the truck serves (1 = not re-assigned). */
   chainLegs: number;
+  /**
+   * This leg's seller is the first seller in the truck's re-assignment chain (always true when it was not re-assigned): only that seller
+   * enters the DO, and it is copied to the other contracts. Missing from an older API = treated as true.
+   */
+  isFirstSeller?: boolean;
+  /** On a later leg: who enters the DO for the whole chain, and on which contract. */
+  firstSeller?: string | null;
+  firstSellerContractNumber?: string | null;
   doNumber: string | null;
   doDate: string | null;
   doMessage: string | null;

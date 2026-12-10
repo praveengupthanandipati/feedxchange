@@ -470,6 +470,62 @@ export async function downloadTruckInvoice(contractDispatchId: number, fileName:
   URL.revokeObjectURL(url);
 }
 
+/** A truck's current status with who set it and when, and its unloading details once Unloaded (GetTruckStatusInfoByContract). */
+export interface TruckStatusInfo {
+  contractDispatchId: number;
+  dispatchStatusId: number;
+  status: string;
+  statusChangedBy: string | null;
+  /** UTC. */
+  statusChangedOn: string | null;
+  unloadingDate: string | null;
+  unloadedQuantityMT: number | null;
+  unloadingRemarks: string | null;
+  weighmentSlipFileName: string | null;
+  unloadedBy: string | null;
+  unloadedOn: string | null;
+}
+
+/** A Loaded truck still waiting to be marked Unloaded (dashboards). */
+export interface PendingUnload {
+  contractDispatchId: number;
+  contractId: number;
+  contractNumber: string;
+  truckNumber: string;
+  transporterName: string | null;
+  sellerName: string | null;
+  buyerName: string | null;
+  commodity: string | null;
+  quantityMT: number;
+  /** UTC. */
+  loadedOn: string | null;
+  /** Seller, Buyer, Transporter (joined with " / "), or Platform. */
+  role: string;
+}
+
+export interface MarkTruckUnloadedPayload {
+  contractDispatchId: number;
+  /** yyyy-MM-dd */
+  unloadingDate: string;
+  unloadedQuantityMT: number;
+  remarks?: string;
+  weighmentSlip?: File | null;
+}
+
+/** Downloads the unloading weighment slip of a truck. */
+export async function downloadUnloadingSlip(contractDispatchId: number, fileName: string): Promise<void> {
+  const response = await apiFetch(`/api/ContractTrucks/DownloadUnloadingSlip?contractDispatchId=${contractDispatchId}`);
+  if (!response.ok) throw new Error(response.status === 404 ? "The weighment slip could not be found." : "Failed to download the weighment slip.");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName || "weighment-slip";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export interface UpdateContractTruckStatusPayload {
   contractDispatchId: number;
   dispatchStatusId: number;
@@ -554,6 +610,37 @@ export const contractTrucksApi = api.injectEndpoints({
         body,
       }),
       invalidatesTags: ["ContractTruck"],
+    }),
+
+    // Loaded -> Unloaded with the unloading details (multipart: the weighment slip is optional).
+    markTruckUnloaded: builder.mutation<boolean, MarkTruckUnloadedPayload>({
+      query: ({ contractDispatchId, unloadingDate, unloadedQuantityMT, remarks, weighmentSlip }) => {
+        const body = new FormData();
+        body.append("ContractDispatchId", String(contractDispatchId));
+        body.append("UnloadingDate", unloadingDate);
+        body.append("UnloadedQuantityMT", String(unloadedQuantityMT));
+        if (remarks?.trim()) body.append("Remarks", remarks.trim());
+        if (weighmentSlip) body.append("WeighmentSlip", weighmentSlip);
+        return { url: "/api/ContractTrucks/MarkTruckUnloaded", method: "POST", body };
+      },
+      invalidatesTags: ["ContractTruck"],
+    }),
+
+    getTruckStatusInfoByContract: builder.query<TruckStatusInfo[], { contractId: number }>({
+      query: (params) => ({ url: "/api/ContractTrucks/GetTruckStatusInfoByContract", method: "GET", params }),
+      transformResponse: unwrapArray<TruckStatusInfo>,
+      providesTags: ["ContractTruck"],
+    }),
+
+    // Without a profile: every truck the caller may see; with one, only that business's / transporter's (a dashboard's profile).
+    getPendingUnloads: builder.query<PendingUnload[], { profileId?: number | null } | void>({
+      query: (args) => ({
+        url: "/api/ContractTrucks/GetPendingUnloads",
+        method: "GET",
+        params: args && args.profileId ? { profileId: args.profileId } : undefined,
+      }),
+      transformResponse: unwrapArray<PendingUnload>,
+      providesTags: ["ContractTruck"],
     }),
 
     // Stores the invoice file against the dispatch (a new upload replaces the earlier one).
@@ -732,6 +819,9 @@ export const {
   useUpdateContractTrucksMutation,
   useUpdateContractTruckStatusMutation,
   useUploadTruckInvoiceMutation,
+  useMarkTruckUnloadedMutation,
+  useGetTruckStatusInfoByContractQuery,
+  useGetPendingUnloadsQuery,
   useGetTruckInvoicesByContractQuery,
   useGetDeliveryPointsByContractQuery,
   useScheduleContractTrucksMutation,

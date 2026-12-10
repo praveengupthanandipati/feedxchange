@@ -27,16 +27,17 @@ export interface LoginResponse {
 }
 
 /**
- * What forgotpassword returns. userId is the account the reset code is for (the registrationId ValidateOTPForResetPassword
- * takes); token is what resetpassword needs. For an email with no account both are empty, and the message is the same
- * ("If the email address belongs to an account…"), so the reply never reveals whether an account exists.
+ * What forgotpassword returns: only a message, the same whether or not the email has an account. The reset code goes to the
+ * email; verifyresetcode exchanges it for the token resetpassword needs.
  */
 export interface ForgotPasswordResponse {
-  id: number;
-  userId: number;
   message: string | null;
-  token: string | null;
-  expiresAt: string | null;
+}
+
+/** What verifyresetcode returns for the right code. */
+export interface VerifyResetCodeResponse {
+  token: string;
+  expiresAt: string;
 }
 
 export const authApi = createApi({
@@ -58,15 +59,15 @@ export const authApi = createApi({
         body,
       }),
     }),
-    // Checks the reset code. true = correct.
-    validateOtpForResetPassword: builder.mutation<boolean, { registrationId: number; otp: string }>({
+    // Checks the emailed reset code; the right code returns the reset token (a wrong one is a 400).
+    verifyResetCode: builder.mutation<VerifyResetCodeResponse, { email: string; code: string }>({
       query: (body) => ({
-        url: "/api/RegistrationDetails/ValidateOTPForResetPassword",
+        url: "/api/Authentication/verifyresetcode",
         method: "POST",
         body,
       }),
     }),
-    // Sets the new password, with the token from forgotpassword.
+    // Sets the new password, with the token from verifyresetcode.
     resetPassword: builder.mutation<unknown, { token: string; newPassword: string }>({
       query: (body) => ({
         url: "/api/Authentication/resetpassword",
@@ -78,4 +79,4 @@ export const authApi = createApi({
   }),
 });
 
-export const { useLoginMutation, useForgotPasswordMutation, useValidateOtpForResetPasswordMutation, useResetPasswordMutation } = authApi;
+export const { useLoginMutation, useForgotPasswordMutation, useVerifyResetCodeMutation, useResetPasswordMutation } = authApi;

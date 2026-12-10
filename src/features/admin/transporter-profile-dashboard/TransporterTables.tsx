@@ -210,6 +210,7 @@ export const TripsTable = ({ trips, contractFilter, onClearContract, truncated, 
         <option value="all">All statuses</option>
         <option value="Assigned">Assigned</option>
         <option value="Loaded">Loaded</option>
+        <option value="Unloaded">Unloaded</option>
         <option value="Cancelled">Cancelled</option>
       </Select>
       <Select aria-label="Business" value={business} onChange={(event) => setBusiness(event.target.value)}>

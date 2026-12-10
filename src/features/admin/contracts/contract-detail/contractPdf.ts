@@ -1,4 +1,5 @@
 import type { ContractFullConditions, ContractFullDetails, ContractFullParty } from "../../../../core/store/contractsApi";
+import { invoicePaidTotal } from "../../../../core/store/contractsApi";
 import logoUrl from "../../../../shared/assets/img/logo.png";
 import { date, dateTime, humanize, num, percent, qty, travelTime } from "./format";
 import { withCity } from "../../../../shared/hooks/useProfileCities";
@@ -379,7 +380,7 @@ export async function downloadContractPdf(data: ContractFullDetails): Promise<vo
         rsn(i.gstAmount),
         rsn(i.totalAmount),
         rsn(i.deductionsTotal),
-        rsn(i.paidAmount + i.allocatedFromReceipts),
+        rsn(invoicePaidTotal(i)),
         rsn(i.balanceAmount),
         i.status ?? "-",
       ]),

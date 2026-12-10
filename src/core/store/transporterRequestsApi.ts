@@ -208,7 +208,8 @@ export interface AddTrucksPayload {
   /** confirmBusy: the user saw that the truck is on another trip and confirmed adding it anyway. */
   trucks: {
     truckId: number;
-    driverId: number;
+    /** null = no driver yet; the driver can be added to the trip later. */
+    driverId: number | null;
     quantityMT: number;
     lrNumber?: string;
     trackingUrl?: string;

@@ -198,11 +198,6 @@ export const asideNavSections: AsideNavSection[] = [
         path: "/admin/truck-management/transporters/overview",
         children: [
           {
-            id: "truck-transporters-dashboard", permissions: ["transport-dashboard"],
-            label: "Transport Dashboard",
-            path: "/admin/truck-management/transporters/transport-dashboard",
-          },
-          {
             id: "truck-transporters-master", permissions: ["truck-master.view"],
             label: "Truck Master",
             path: "/admin/truck-management/transporters/truck-master",
@@ -211,16 +206,6 @@ export const asideNavSections: AsideNavSection[] = [
             id: "driver-master", permissions: ["drivers-master.view"],
             label: "Drivers Master",
             path: "/admin/truck-management/transporters/driver-master",
-          },
-          {
-            id: "driver-truck-mapping", permissions: ["driver-truck-mapping.view"],
-            label: "Driver-Truck Mapping",
-            path: "/admin/truck-management/transporters/driver-truck-mapping",
-          },
-          {
-            id: "truck-trips", permissions: ["truck-trips.view"],
-            label: "Truck Trips",
-            path: "/admin/truck-management/transporters/truck-trips",
           },
         ],
       },

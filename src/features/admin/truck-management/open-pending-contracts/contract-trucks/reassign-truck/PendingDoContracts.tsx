@@ -78,7 +78,8 @@ const DoDialog = ({ contract, truck, onClose, onDone }: DoDialogProps) => {
         </p>
         {truck.chainLegs > 1 && (
           <p className="pdo-dialog__note" role="note">
-            This truck serves {truck.chainLegs} contracts. The DO is copied to every one of them.
+            This truck serves {truck.chainLegs} contracts and you are the first seller in its chain. The DO you enter is copied to all{" "}
+            {truck.chainLegs} contracts, so the other sellers do not enter it again.
           </p>
         )}
         <div className="pdo-dialog__fields">
@@ -186,14 +187,31 @@ const ContractCard = ({ contract, tab, onEnterDo }: ContractCardProps) => (
                   <strong>{truck.doNumber}</strong>
                   <small>{truck.doDate ? formatDate(truck.doDate) : ""}</small>
                   {truck.doMessage && <small>{truck.doMessage}</small>}
+                  {truck.isFirstSeller === false && truck.firstSeller && (
+                    <small className="pdo-muted">
+                      Entered by {truck.firstSeller}
+                      {truck.firstSellerContractNumber ? ` (${truck.firstSellerContractNumber})` : ""}, the first seller
+                    </small>
+                  )}
                 </td>
               )}
               <td className="is-actions">
                 {tab === "pending" && (
                   <>
-                    <Button size="sm" variant="primary" icon={FileTextIcon} onClick={() => onEnterDo(contract, truck)}>
-                      Enter DO
-                    </Button>
+                    {truck.isFirstSeller === false ? (
+                      // Only the first seller in the chain enters the DO; it is copied to this contract once entered.
+                      <small
+                        className="pdo-muted pdo-waiting"
+                        title="Only the first seller in this truck's re-assignment chain enters the DO. It is copied to this contract once entered."
+                      >
+                        Waiting for the DO from {truck.firstSeller || "the first seller"}
+                        {truck.firstSellerContractNumber ? ` (${truck.firstSellerContractNumber})` : ""}
+                      </small>
+                    ) : (
+                      <Button size="sm" variant="primary" icon={FileTextIcon} onClick={() => onEnterDo(contract, truck)}>
+                        Enter DO
+                      </Button>
+                    )}
                     <Link to={reassignPath(contract.contractNumber, truck)} className="pdo-reassign" title="Move this truck onto another contract where you are the buyer of the same product">
                       <TruckIcon size={16} aria-hidden /> Re-assign
                     </Link>
@@ -212,8 +230,9 @@ const ContractCard = ({ contract, tab, onEnterDo }: ContractCardProps) => (
 
 /**
  * Re-assign Truck, without a truck picked: the seller's contracts that have trucks assigned but no Delivery Order (DO) yet, contract by contract.
- * For each truck the seller can enter the DO (it is copied to every leg of the truck's re-assignment chain, and the transporter and feedXchange are
- * told) or re-assign the truck to another contract where they are the buyer of the same product.
+ * For each truck the first seller in its re-assignment chain enters the DO (it is copied to every leg of the chain, and the transporter and feedXchange are
+ * told); a later seller in the chain sees whose DO it waits for. Any seller can re-assign the truck to another contract where they are the buyer of
+ * the same product.
  */
 const PendingDoContracts = () => {
   const [tab, setTab] = useState<Tab>("pending");

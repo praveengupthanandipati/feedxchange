@@ -282,14 +282,23 @@ function Table<T>({
               >
                 <span className="table__header-label">
                   {/* a real button, so sorting works from the keyboard; its click bubbles to the header's onClick */}
-                  {column.sortable ? (
-                    <button type="button" className="table__sort-btn">
-                      {column.header}
-                    </button>
-                  ) : (
-                    column.header
-                  )}
-                  {column.headerTooltip && <InfoTooltip text={column.headerTooltip} />}
+                  {/* A heading with a tooltip ("D. Qty" -> "Dispatched Quantity") explains itself on hover: no info icon, no help cursor. */}
+                  {(() => {
+                    const label = column.sortable ? (
+                      <button type="button" className="table__sort-btn">
+                        {column.header}
+                      </button>
+                    ) : (
+                      column.header
+                    );
+                    return column.headerTooltip ? (
+                      <InfoTooltip text={column.headerTooltip} focusable={!column.sortable}>
+                        {label}
+                      </InfoTooltip>
+                    ) : (
+                      label
+                    );
+                  })()}
                   {column.sortable && (
                     <span className="table__sort-icons">
                       <ChevronUpIcon

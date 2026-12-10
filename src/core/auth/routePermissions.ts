@@ -20,7 +20,7 @@ export const routePermissionRules: RoutePermissionRule[] = [
   { path: "/admin/dashboard", any: ["dashboard"] },
   // feedXchange > Business Dashboard (Sub Module BUSINESS_DASHBOARD; the API checks the same key)
   { path: "/admin/business-dashboard", any: ["BUSINESS_DASHBOARD"] },
-  // feedXchange > Transporter Dashboard (Sub Module TRANSPORTER_DASHBOARD; the API checks the same key)
+  // Transporters > Management opens the Transporter Dashboard (permission TRANSPORTER_DASHBOARD; the API checks the same key)
   { path: "/admin/transporter-dashboard", any: ["TRANSPORTER_DASHBOARD"] },
 
   { path: "/admin/contracts/new", any: ["contracts.manage"] },
@@ -49,8 +49,6 @@ export const routePermissionRules: RoutePermissionRule[] = [
   // Transporters > Schedules Management (the dashboard of the Arrangement sub module): same keys as its pages
   { path: "/admin/truck-management/schedules-management", any: ["pending-contracts", "freight-approval"] },
   { path: `${TRANSPORTERS}/freight-approval`, any: ["freight-approval"] },
-  { path: `${TRANSPORTERS}/transport-dashboard`, any: ["transport-dashboard"] },
-  { path: `${TRANSPORTERS}/dashboard`, any: ["transport-dashboard"] },
   { path: `${TRANSPORTERS}/driver-master/new`, any: ["drivers-master.manage"] },
   { path: `${TRANSPORTERS}/driver-master`, any: ["drivers-master.view"] },
   { path: `${TRANSPORTERS}/driver-master/:id`, any: ["drivers-master.view"] },
@@ -63,7 +61,7 @@ export const routePermissionRules: RoutePermissionRule[] = [
   { path: `${TRANSPORTERS}/truck-trips/:id`, any: ["truck-trips.view"] },
 
   // Overview page of each Sub Module: shown when any page inside it is
-  { path: "/admin/truck-management/transporters/overview", any: ["freight-approval", "transport-dashboard", "truck-master.view", "drivers-master.view", "driver-truck-mapping.view", "truck-trips.view"] },
+  { path: "/admin/truck-management/transporters/overview", any: ["freight-approval", "truck-master.view", "drivers-master.view", "driver-truck-mapping.view", "truck-trips.view"] },
   { path: "/admin/payments/overview", any: ["payment-advice", "refunds.view", "seller-invoice.view", "payment-allocation", ...PAYMENT_SCREENS] },
   { path: "/admin/product-management/overview", any: ["products.view", "products.manage", "categories.view", "price.tracking", "price.history", "price.formula"] },
   { path: "/admin/reports/overview", any: ["reports"] },

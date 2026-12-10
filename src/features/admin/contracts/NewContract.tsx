@@ -840,6 +840,8 @@ const { data: products, isError: productsFailed } = useGetProductsQuery();
     contractNumber: String(editContractNumber || "") || null,
     sellerHasQuality: productHasQuality,
     buyerHasQuality: productHasQuality,
+    sellerQualitySpecSource: qualitySpecSourceLabel(sellerConditions.qualitySpecSource),
+    buyerQualitySpecSource: qualitySpecSourceLabel(buyerConditions.qualitySpecSource),
   };
 
   /**

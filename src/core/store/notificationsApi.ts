@@ -82,6 +82,8 @@ export interface ContractDraft {
   contractNumber?: string | null;
   sellerHasQuality?: boolean;
   buyerHasQuality?: boolean;
+  sellerQualitySpecSource?: string | null;
+  buyerQualitySpecSource?: string | null;
 }
 
 export interface DraftPreviewRequest {
