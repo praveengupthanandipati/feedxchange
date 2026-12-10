@@ -3,6 +3,7 @@ import type {
   ContractFullDetails,
   ContractFullParty,
 } from "../../../../core/store/contractsApi";
+import { invoicePaidTotal } from "../../../../core/store/contractsApi";
 import { date, dateTime, humanize, money, num, percent, qty, text, travelTime } from "./format";
 import { Card, Empty, Field, FieldGrid, Pill, StatusPill, TableWrap } from "./ui";
 import { withCity } from "../../../../shared/hooks/useProfileCities";
@@ -449,7 +450,7 @@ export const InvoicesTab = ({ d }: Props) => {
                     <strong>{money(i.totalAmount, sym)}</strong>
                   </td>
                   <td className="cd-num">{money(i.deductionsTotal, sym)}</td>
-                  <td className="cd-num">{money(i.paidAmount + i.allocatedFromReceipts, sym)}</td>
+                  <td className="cd-num">{money(invoicePaidTotal(i), sym)}</td>
                   <td className="cd-num">
                     <strong>{money(i.balanceAmount, sym)}</strong>
                   </td>

@@ -61,7 +61,7 @@ const totalsOf = (rows: ScheduleDashboardRow[]) => {
     for (const truck of row.trucks) {
       if (truck.cancelled) continue;
       if (truck.status === "Assigned") t.trucksOnTheWay += 1;
-      else if (truck.status === "Loaded") t.trucksLoaded += 1;
+      else if ((truck.status === "Loaded" || truck.status === "Unloaded")) t.trucksLoaded += 1;
       t.arrangedFreight += truck.quantityMT * ratePerMT(row);
     }
   }

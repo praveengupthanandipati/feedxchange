@@ -550,7 +550,10 @@ export interface ContractFullInvoice {
   totalAmount: number;
   numberOfBags: Nullable<number>;
   deductionsTotal: number;
+  /** Newer API: direct payments + allocated receipts. Older API: direct payments only (see invoicePaidTotal). */
   paidAmount: number;
+  /** Direct payments only; present from the API that includes the allocations in paidAmount. */
+  directPaidAmount?: number;
   allocatedFromReceipts: number;
   balanceAmount: number;
   remarks: Nullable<string>;
@@ -563,6 +566,15 @@ export interface ContractFullInvoice {
     paidDate: Nullable<string>;
   }[];
 }
+
+/**
+ * Everything paid against an invoice: direct payments + receipts allocated to it. The current API already includes the allocations in
+ * paidAmount (and sends directPaidAmount); an older one sent the direct payments only, so the allocations are added here then.
+ */
+export const invoicePaidTotal = (invoice: Pick<ContractFullInvoice, "paidAmount" | "directPaidAmount" | "allocatedFromReceipts">) =>
+  invoice.directPaidAmount !== undefined && invoice.directPaidAmount !== null
+    ? invoice.paidAmount
+    : invoice.paidAmount + invoice.allocatedFromReceipts;
 
 export interface ContractFullReceipt {
   receiptId: number;

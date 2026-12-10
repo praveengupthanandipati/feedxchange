@@ -99,7 +99,6 @@ const DriverTruckMapping = lazy(() => import("./transporters/driver-trucks-mappi
 const TruckTrips = lazy(() => import("./transporters/truck-trip-management/truck-trip-list/TruckTrip"));
 const TruckTripNew = lazy(() => import("./transporters/truck-trip-management/truck-new-trip/TruckNewTrip"));
 const TruckTripView = lazy(() => import("./transporters/truck-trip-management/truck-trip-view/TruckTripView"));
-const TransporterDashboard = lazy(() => import("./transporters/transporter-dashboard/TransporterDb"));
 const PendingDeliveryOrders = lazy(() => import("./truck-management/pending-dos/PendingDeliveryOrders"));
 const SellerTruckReview = lazy(() => import("./truck-management/seller-truck-review/SellerTruckReview"));
 const SellerInvoiceReports = lazy(() => import("./reports/seller-invoice-reports/SellerInvoiceReports"));
@@ -240,8 +239,6 @@ export const adminRoutes = (
     <Route path="truck-management/transporters/truck-trips/:id" element={<TruckTripView />} />
     <Route path="truck-management/pending-dos" element={<PendingDeliveryOrders />} />
     <Route path="truck-management/seller-truck-review" element={<SellerTruckReview />} />
-    <Route path="truck-management/transporters/dashboard" element={<TransporterDashboard />} />
-    <Route path="truck-management/transporters/transport-dashboard" element={<TransporterDashboard />} />
     <Route path="reports/seller-invoice-reports" element={<SellerInvoiceReports />} />
     <Route path="reports/seller-buyer-accounts" element={<SellerBuyerAccounts />} />
     <Route path="reports/contract-wise-status" element={<ContractWiseStatus />} />

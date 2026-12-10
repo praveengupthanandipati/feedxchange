@@ -1,0 +1,110 @@
+@use "../../../../shared/assets/styles/variables" as v;
+@use "../../../../shared/assets/styles/mixins" as m;
+
+// Dashboards: Loaded trucks waiting for the Unloaded status.
+.pending-unloads {
+  display: flex;
+  flex-direction: column;
+  gap: v.$spacing-3;
+  margin-bottom: v.$spacing-4;
+  padding: v.$spacing-4;
+  border: 1px solid v.line(v.$color-border);
+  border-left: 4px solid v.$color-orange;
+  border-radius: v.$radius-md;
+  background-color: v.$color-bg;
+
+  &__head {
+    @include m.flex(row, flex-start, flex-start, v.$spacing-3);
+  }
+
+  &__icon {
+    @include m.flex(row, center, center);
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background-color: v.alpha(v.$color-orange, 0.18);
+    color: v.fg(v.$color-orange-dark);
+  }
+
+  &__title {
+    @include m.flex(row, flex-start, center, v.$spacing-2);
+    margin: 0;
+    color: v.fg(v.$color-text);
+    font-size: v.$font-size-base;
+    font-weight: v.$font-weight-semibold;
+  }
+
+  &__count {
+    min-width: 1.5rem;
+    padding: 0 v.$spacing-2;
+    border-radius: 999px;
+    background-color: v.$color-orange;
+    color: v.$color-white;
+    font-size: v.$font-size-sm;
+    text-align: center;
+  }
+
+  &__sub {
+    margin: 0;
+    color: v.fg(v.$color-text-muted);
+    font-size: v.$font-size-sm;
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: v.$font-size-sm;
+
+    th,
+    td {
+      padding: v.$spacing-2 v.$spacing-3;
+      border-bottom: 1px solid v.line(v.$color-border);
+      color: v.fg(v.$color-text);
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    th {
+      color: v.fg(v.$color-text-muted);
+      font-weight: v.$font-weight-semibold;
+    }
+
+    td small {
+      display: block;
+      color: v.fg(v.$color-text-muted);
+    }
+
+    .is-num {
+      text-align: right;
+    }
+  }
+
+  &__go {
+    @include m.flex(row, flex-start, center, v.$spacing-1);
+    color: v.fg(v.$color-primary);
+    font-weight: v.$font-weight-semibold;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+  }
+
+  &__more {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: v.fg(v.$color-primary);
+    font-size: v.$font-size-sm;
+    font-weight: v.$font-weight-semibold;
+    cursor: pointer;
+  }
+}

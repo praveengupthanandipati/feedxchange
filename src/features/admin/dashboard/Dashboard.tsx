@@ -9,6 +9,7 @@ import SocialSource from "./SocialSource";
 import HomeOverview, { type LiveFigures } from "./HomeOverview";
 import { formatRupees } from "../contracts/dashboard/contractsDashboard.utils";
 import type { StatCard as StatCardData } from "./dashboard.data";
+import PendingUnloadsPanel from "../truck-management/pending-unloads/PendingUnloadsPanel";
 import "./Dashboard.scss";
 
 /** "vs last month" change line for a card: the size of the change, its direction, and nothing when there is no comparison. */
@@ -82,11 +83,15 @@ const Dashboard = () => {
           right under the contract cards. */}
       <HomeOverview
         afterKpis={(live) => (
-          <div className="dashboard__stats">
-            {orderedStats.map((stat) => (
-              <StatCard key={stat.id} stat={withLiveFigures(stat, live)} />
-            ))}
-          </div>
+          <>
+            <div className="dashboard__stats">
+              {orderedStats.map((stat) => (
+                <StatCard key={stat.id} stat={withLiveFigures(stat, live)} />
+              ))}
+            </div>
+            {/* Actionable: Loaded trucks waiting to be marked Unloaded (seller, buyer, transporter, admin). */}
+            <PendingUnloadsPanel />
+          </>
         )}
       >
         {/* The original widgets, now with the overview's live data for the chosen period (see homeLive.ts). */}

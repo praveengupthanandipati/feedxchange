@@ -320,6 +320,7 @@ export const TrucksTable = ({ trucks, contractFilter, onClearContract, truncated
           <option value="all">All statuses</option>
           <option value="Assigned">Assigned</option>
           <option value="Loaded">Loaded</option>
+          <option value="Unloaded">Unloaded</option>
           <option value="Cancelled">Cancelled</option>
         </Select>
         {contractFilter && (

@@ -146,7 +146,7 @@ const AssignNewTruckDrawer = ({
         billChangeMessage: "",
         transporter: String(editingRow.transporterProfileId),
         truck: String(editingRow.truckId),
-        driverName: String(editingRow.driverId),
+        driverName: editingRow.driverId ? String(editingRow.driverId) : "",
         driverPhone: editingRow.driverPhone,
         loadingAddress: String(editingRow.fromAddressId),
         deliveryAddress: String(editingRow.toAddressId),
@@ -194,10 +194,15 @@ const AssignNewTruckDrawer = ({
 
     if (!form.transporter) nextErrors.transporter = "Select a transporter.";
     if (!form.truck) nextErrors.truck = "Select a truck.";
-    if (!form.driverName.trim()) nextErrors.driverName = "Driver name is required.";
+    // A new truck may go without a driver (added to the trip later); editing a trip needs one (the update API requires it).
+    const driverRequired = Boolean(editingRow?.contractTruckId);
+    if (!form.driverName.trim()) {
+      if (driverRequired) nextErrors.driverName = "Driver name is required.";
+      else if (form.driverPhone.trim()) nextErrors.driverName = "Select the driver for this contact number, or clear the number.";
+    }
 
     if (!form.driverPhone.trim()) {
-      nextErrors.driverPhone = "Driver contact number is required.";
+      if (driverRequired) nextErrors.driverPhone = "Driver contact number is required.";
     } else if (!/^\d{7,15}$/.test(form.driverPhone.trim())) {
       nextErrors.driverPhone = "Enter a valid phone number (digits only).";
     }
@@ -297,7 +302,8 @@ const AssignNewTruckDrawer = ({
           truckAssignmentTypeId,
           transporterProfileId: Number(form.transporter),
           truckId: Number(form.truck),
-          driverId: Number(form.driverName),
+          // No driver yet is allowed: it can be added to the trip later (Edit).
+          driverId: form.driverName ? Number(form.driverName) : null,
           assignedOn,
           lrNumber: form.lrNumber.trim(),
           trackingUrl: form.trackingUrl.trim() || undefined,
@@ -330,8 +336,8 @@ const AssignNewTruckDrawer = ({
         transporterName,
         truckId: Number(form.truck),
         truckNo,
-        driverId: Number(form.driverName),
-        driverName: driverNameLabel || form.driverName,
+        driverId: form.driverName ? Number(form.driverName) : 0,
+        driverName: form.driverName ? driverNameLabel || form.driverName : "",
         driverPhone: form.driverPhone.trim(),
         fromAddressId: Number(form.loadingAddress),
         loadingAddress: loadingAddressLabel || form.loadingAddress,
@@ -454,6 +460,7 @@ const AssignNewTruckDrawer = ({
               }}
               nameError={errors.driverName}
               phoneError={errors.driverPhone}
+              optional={!editingRow?.contractTruckId}
             />
 
             <div className="assign-truck-drawer__field">

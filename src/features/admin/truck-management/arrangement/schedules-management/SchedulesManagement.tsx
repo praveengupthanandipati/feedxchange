@@ -117,7 +117,7 @@ const matches = (row: ScheduleDashboardRow, f: Filters, showTransporter: boolean
   if (f.billChangeOnly && !r.billChange) return false;
   const live = row.trucks.filter((t) => !t.cancelled);
   if (f.trucks === "onTheWay" && !live.some((t) => t.status === "Assigned")) return false;
-  if (f.trucks === "loaded" && !live.some((t) => t.status === "Loaded")) return false;
+  if (f.trucks === "loaded" && !live.some((t) => (t.status === "Loaded" || t.status === "Unloaded"))) return false;
   if (f.trucks === "none" && live.length > 0) return false;
   const term = f.search.trim().toLowerCase();
   if (term) {
@@ -254,7 +254,7 @@ const RowDetail = ({ row, isTransporter, colSpan }: { row: ScheduleDashboardRow;
                         <td>{t.lrNumber || "-"}</td>
                         <td>
                           <span className={`schedules-mgmt__chip schedules-mgmt__chip--truck-${t.status.toLowerCase()}`}>
-                            {t.status === "Loaded" ? <CircleCheckBigIcon aria-hidden /> : <TruckIcon aria-hidden />}
+                            {(t.status === "Loaded" || t.status === "Unloaded") ? <CircleCheckBigIcon aria-hidden /> : <TruckIcon aria-hidden />}
                             {t.status === "Assigned" ? "On the way" : t.status}
                           </span>
                         </td>
@@ -389,7 +389,7 @@ const SchedulesManagement = () => {
       for (const truck of row.trucks) {
         if (truck.cancelled) continue;
         if (truck.status === "Assigned") t.onTheWay += 1;
-        else if (truck.status === "Loaded") t.loadedTrucks += 1;
+        else if ((truck.status === "Loaded" || truck.status === "Unloaded")) t.loadedTrucks += 1;
       }
     }
     return t;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PendingUnloadsPanel from "../truck-management/pending-unloads/PendingUnloadsPanel";
 import { Bar, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   useGetBusinessDashboardQuery,
@@ -658,6 +659,8 @@ const BusinessDashboard = () => {
         description={dashboard ? `${dashboard.profile.name} · ${describePeriod(period.from, period.to)}` : describePeriod(period.from, period.to)}
         actions={filters}
       />
+      {/* Actionable: Loaded trucks of this profile waiting to be marked Unloaded. */}
+      {profileId !== null && <PendingUnloadsPanel profileId={profileId} />}
       {body}
     </div>
   );

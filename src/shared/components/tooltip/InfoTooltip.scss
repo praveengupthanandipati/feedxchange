@@ -23,6 +23,25 @@
     }
   }
 
+  // The trigger is the content itself (no icon): it keeps its own colour and cursor; the bubble still shows on hover / focus.
+  &--plain {
+    min-width: 0;
+    margin-left: 0;
+    color: inherit;
+    cursor: inherit;
+
+    &:hover,
+    &:focus-visible {
+      color: inherit;
+    }
+
+    &:focus-within .info-tooltip__bubble {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+  }
+
   &__bubble {
     position: absolute;
     top: calc(100% + #{v.$spacing-2});

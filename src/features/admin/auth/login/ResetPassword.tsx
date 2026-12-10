@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type SubmitEvent } from "react";
 import { ArrowRightIcon, CircleCheckBigIcon, EyeIcon, EyeOffIcon, LockIcon, MailIcon, XIcon } from "../../../../shared/components/icon";
-import { useForgotPasswordMutation, useResetPasswordMutation, useValidateOtpForResetPasswordMutation } from "../../../../core/store/authApi";
+import { useForgotPasswordMutation, useResetPasswordMutation, useVerifyResetCodeMutation } from "../../../../core/store/authApi";
 import { apiErrorMessage } from "../../../../core/store/sellerInvoiceApi";
 
 const OTP_LENGTH = 4;
@@ -26,13 +26,15 @@ interface ResetPasswordProps {
 }
 
 /**
- * "Reset Your Password", inside the login card: email -> code from the email (ValidateOTPForResetPassword) -> new password.
+ * "Reset Your Password", inside the login card: email -> code from the email (verifyresetcode, which returns the reset token)
+ * -> new password.
  * Uses the login screen's own styles.
  */
 const ResetPassword = ({ onBack }: ResetPasswordProps) => {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
-  const [account, setAccount] = useState<{ userId: number; token: string | null }>({ userId: 0, token: null });
+  /** The reset token, known only once the emailed code has been verified. */
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [digits, setDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(""));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -43,7 +45,7 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
   const emailRef = useRef<HTMLInputElement>(null);
 
   const [forgotPassword, { isLoading: sending }] = useForgotPasswordMutation();
-  const [validateOtp, { isLoading: verifying }] = useValidateOtpForResetPasswordMutation();
+  const [verifyResetCode, { isLoading: verifying }] = useVerifyResetCodeMutation();
   const [resetPassword, { isLoading: saving }] = useResetPasswordMutation();
 
   useEffect(() => {
@@ -74,8 +76,8 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
   /** Sends (or re-sends) the reset code. */
   const sendCode = (resend: boolean) => once(async () => {
     try {
-      const reply = await forgotPassword({ email: email.trim() }).unwrap();
-      setAccount({ userId: Number(reply?.userId) || 0, token: reply?.token ?? null });
+      await forgotPassword({ email: email.trim() }).unwrap();
+      setResetToken(null);
       setDigits(Array(OTP_LENGTH).fill(""));
       setWait(RESEND_WAIT);
       setStep("otp");
@@ -133,17 +135,15 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
 
   const checkOtp = async (otp: string) => {
     try {
-      const ok = await validateOtp({ registrationId: account.userId, otp }).unwrap();
-      if (ok === false) {
-        setNotice({ kind: "error", text: "Invalid code. Please check it and try again." });
-        setDigits(Array(OTP_LENGTH).fill(""));
-        boxes.current[0]?.focus();
-        return;
-      }
+      const reply = await verifyResetCode({ email: email.trim(), code: otp }).unwrap();
+      setResetToken(reply.token);
       setNotice({ kind: "success", text: "Code verified. Choose a new password." });
       setStep("password");
     } catch (error) {
-      setNotice({ kind: "error", text: apiErrorMessage(error, "Invalid code. Please check it and try again.") });
+      // wrong or expired code (after 5 wrong codes the reset is void and a new code must be sent)
+      setNotice({ kind: "error", text: apiErrorMessage(error, "Invalid or expired code. Please check it, or send a new code.") });
+      setDigits(Array(OTP_LENGTH).fill(""));
+      boxes.current[0]?.focus();
     }
   };
 
@@ -154,11 +154,11 @@ const ResetPassword = ({ onBack }: ResetPasswordProps) => {
     const missing = PASSWORD_RULES.filter((rule) => !rule.test(password));
     if (missing.length) return setNotice({ kind: "error", text: `Your password needs ${missing.map((rule) => rule.label).join(", ")}.` });
     if (password !== confirm) return setNotice({ kind: "error", text: "The passwords don't match." });
-    if (!account.token) {
-      // The code was right but the server sent no reset token, so the password can only be set from the emailed link.
-      return setNotice({ kind: "error", text: "We couldn't set the password here. Please use the reset link in your email." });
+    if (!resetToken) {
+      setStep("otp");
+      return setNotice({ kind: "error", text: "Please verify the code from your email first." });
     }
-    void once(() => savePassword(account.token as string));
+    void once(() => savePassword(resetToken));
   };
 
   const savePassword = async (token: string) => {

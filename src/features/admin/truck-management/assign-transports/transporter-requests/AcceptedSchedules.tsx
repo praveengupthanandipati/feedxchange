@@ -234,8 +234,13 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
       else if (rows.some((o) => o.id !== row.id && o.truck.trim() && truckKey(o.truck) === truckKey(row.truck))) e.truck = "This truck is already in another row.";
       else if (isBusyTruck(truck) && !row.confirmBusy) e.truck = `${truck!.truckNumber} is on another trip. Pick it again and confirm to add it anyway.`;
       const ref = driverRef(row);
-      if (!row.driverName.trim()) e.driverName = "Select a driver, or type a new driver's name.";
-      if (!row.driverPhone.trim()) e.driverPhone = "Select or type the driver's contact number.";
+      // A new truck may go without a driver (both fields left empty): the driver is added to the trip later.
+      // Editing a trip still needs one (the update API requires it); a half-filled driver is always asked to be completed.
+      const noDriver = !row.driverName.trim() && !row.driverPhone.trim();
+      if (!(noDriver && !editing)) {
+        if (!row.driverName.trim()) e.driverName = "Select a driver, or type a new driver's name.";
+        if (!row.driverPhone.trim()) e.driverPhone = "Select or type the driver's contact number.";
+      }
       if (row.driverName.trim() && row.driverPhone.trim()) {
         if (ref === "mixed") e.driverPhone = "Pick the name and number of the same driver, or type both for a new driver.";
         else if (ref.id) {
@@ -289,7 +294,7 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
 
     // New truck numbers and new drivers are added first, then all trucks go on the schedule.
     let truckIds: number[];
-    const driverIds: number[] = [];
+    const driverIds: (number | null)[] = [];
     let addedDriver = false;
     try {
       truckIds = [];
@@ -300,6 +305,10 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
     }
     try {
       for (const row of rows) {
+        if (!row.driverName.trim() && !row.driverPhone.trim()) {
+          driverIds.push(null); // no driver yet
+          continue;
+        }
         const ref = driverRef(row);
         if (ref === "mixed") throw new Error("Pick the name and number of the same driver.");
         if (ref.id) {
@@ -334,7 +343,7 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
         const result = await updateTruck({
           contractDispatchId: editing.contractDispatchId,
           truckId: truckIds[0],
-          driverId: driverIds[0],
+          driverId: driverIds[0]!, // editing always has a driver (validate)
           quantityMT: Number(row.qty),
           lrNumber: row.lrNumber.trim() || undefined,
           trackingUrl: row.trackingUrl.trim(),
@@ -460,7 +469,7 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
                     )}
                   </div>
                   <div className="accepted-schedules__field">
-                    <label>Driver Name <b>*</b></label>
+                    <label>Driver Name {editing && <b>*</b>}</label>
                     <SearchableSelect
                       options={driverNameOptions(row).filter((o) => !takenDrivers.includes(o.value))}
                       value={row.driverName}
@@ -473,7 +482,7 @@ export const AddTrucksForm = ({ schedule, lookups, refreshLookups, onClose, edit
                     {e.driverName && <p className="accepted-schedules__error">{e.driverName}</p>}
                   </div>
                   <div className="accepted-schedules__field">
-                    <label>Driver Contact No <b>*</b></label>
+                    <label>Driver Contact No {editing && <b>*</b>}</label>
                     <SearchableSelect
                       options={driverPhoneOptions(row).filter((o) => !takenDrivers.includes(o.value))}
                       value={row.driverPhone}

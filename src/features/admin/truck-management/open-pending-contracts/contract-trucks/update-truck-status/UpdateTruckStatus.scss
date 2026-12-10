@@ -83,6 +83,11 @@
       background-color: v.alpha(v.$color-danger, 0.15);
       color: v.fg(v.$color-danger);
     }
+
+    &--unloaded {
+      background-color: v.alpha(v.$color-success, 0.15);
+      color: v.fg(v.$color-success);
+    }
   }
 
   &__meta {
@@ -172,6 +177,101 @@
     margin: 0;
     color: v.fg(v.$color-danger);
     font-size: max(11px, 0.8rem);
+  }
+
+  // "Loaded by X on 10-12-2026 14:05"
+  &__stamp {
+    margin: 0;
+    color: v.fg(v.$color-text-muted);
+    font-size: max(11px, 0.8rem);
+
+    strong {
+      color: v.fg(v.$color-text);
+    }
+  }
+
+  // The unloading details of an Unloaded truck.
+  &__unloading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$spacing-2 v.$spacing-5;
+    margin: 0;
+    font-size: v.$font-size-sm;
+
+    div {
+      display: flex;
+      gap: v.$spacing-2;
+    }
+
+    dt {
+      color: v.fg(v.$color-text-muted);
+      font-weight: v.$font-weight-regular;
+
+      &::after {
+        content: ":";
+      }
+    }
+
+    dd {
+      margin: 0;
+      color: v.fg(v.$color-text);
+      font-weight: v.$font-weight-semibold;
+    }
+  }
+
+  &__unloading-wide {
+    flex-basis: 100%;
+  }
+
+  // Unloading Date / Qty (mandatory), Remarks and the weighment slip, shown while Unloaded is picked.
+  &__unload-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: v.$spacing-3;
+    padding: v.$spacing-3;
+    border: 1px dashed v.line(v.$color-border);
+    border-radius: v.$radius-md;
+    font-size: v.$font-size-sm;
+
+    label,
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: v.$spacing-1;
+      margin: 0;
+    }
+
+    span {
+      color: v.fg(v.$color-text-muted);
+      font-weight: v.$font-weight-semibold;
+    }
+
+    b {
+      color: v.fg(v.$color-danger);
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: v.$spacing-2;
+      border: 1px solid v.line(v.$color-border);
+      border-radius: v.$radius-sm;
+      background-color: v.$color-bg;
+      color: v.fg(v.$color-text);
+      font: inherit;
+    }
+  }
+
+  &__unload-wide {
+    grid-column: 1 / -1;
+  }
+
+  &__unload-slip {
+    align-items: flex-start;
+
+    small {
+      color: v.fg(v.$color-text-muted);
+    }
   }
 
   &__empty {

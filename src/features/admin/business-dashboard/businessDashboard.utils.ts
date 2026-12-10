@@ -114,7 +114,7 @@ export const STAGE_TONES: Record<ContractStage, BadgeTone> = {
 };
 
 export const truckTone = (statusName: string): BadgeTone =>
-  statusName === "Loaded" ? "success" : statusName === "Cancelled" ? "danger" : "info";
+  statusName === "Loaded" || statusName === "Unloaded" ? "success" : statusName === "Cancelled" ? "danger" : "info";
 
 /** Chart colours from the theme tokens, so the charts follow Light, Dark and High contrast. */
 export const STATUS_COLOURS: Record<string, string> = {
